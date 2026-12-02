@@ -1,54 +1,96 @@
 <!-- ... existing code ... -->
         <div id="header-actions" class="flex items-center gap-2">
+          <!-- Button Kelola User (Khusus Admin) -->
+          <button id="btn-manage-users" onclick="openUserMgmtModal()" class="admin-only px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-sm font-medium rounded-lg flex items-center gap-2 transition">
+            <i class="fa-solid fa-users-gear text-indigo-600"></i>
+            <span class="hidden sm:inline">Kelola User</span>
+          </button>
+          
           <span id="role-badge" class="px-3 py-1 text-xs font-semibold rounded-full bg-indigo-100 text-indigo-700 flex items-center gap-1.5">
             <i class="fa-solid fa-user-shield"></i> <span id="active-user-label">Admin</span>
           </span>
           <button id="btn-auth-menu" onclick="openAuthModal()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium rounded-lg flex items-center gap-2 transition">
             <i class="fa-solid fa-right-to-bracket text-indigo-600"></i>
-            <span class="hidden sm:inline">Authorization</span>
+            <span class="hidden sm:inline">Ganti User / Login</span>
           </button>
         </div>
       </div>
     </div>
   </header>
-<!-- ... existing code ... -->
-  <!-- Modal Authorization (Login dengan ID Login, Nama & Password) -->
+  <!-- Modal Authorization / Login -->
   <div id="auth-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center hidden">
     <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 m-4 space-y-4">
       <div class="flex justify-between items-center">
         <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
-          <i class="fa-solid fa-id-card text-indigo-600"></i> Login Authorization
+          <i class="fa-solid fa-right-to-bracket text-indigo-600"></i> Switch / Login User
         </h3>
         <button onclick="closeAuthModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
 
-      <p class="text-xs text-slate-500">
-        Masuk menggunakan <b>ID Login</b>, <b>Nama</b>, dan <b>Password</b>. Sistem akan otomatis mengenali hak akses <b>Admin</b> (akses penuh) atau <b>User Biasa / Keluarga</b> (input pengeluaran & lihat alokasi saja).
-      </p>
-
       <form onsubmit="handleUserLogin(event)" class="space-y-3">
         <div>
           <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">ID Login</label>
-          <input type="text" id="login-id" required placeholder="Contoh: admin01 atau anak01" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-        </div>
-        <div>
-          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Nama</label>
-          <input type="text" id="login-name" required placeholder="Nama lengkap Anda" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <input type="text" id="login-id" required placeholder="ID Login Anda" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Password</label>
-          <input type="password" id="login-password" required placeholder="Masukkan password" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <input type="password" id="login-password" required placeholder="Password" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
         </div>
         <p id="auth-error-msg" class="text-xs text-rose-600 font-medium hidden"></p>
         <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl transition shadow-sm">
-          Masuk & Cek Role
+          Masuk
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Kelola User Keluarga (Khusus Admin) -->
+  <div id="user-mgmt-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center hidden">
+    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 m-4 space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex justify-between items-center">
+        <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+          <i class="fa-solid fa-users-gear text-indigo-600"></i> Kelola User Keluarga
+        </h3>
+        <button onclick="closeUserMgmtModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+
+      <!-- Form Tambah User -->
+      <form onsubmit="handleAddUser(event)" class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-600">Tambah User Baru</h4>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">ID Login</label>
+            <input type="text" id="new-user-id" required placeholder="misal: anak01" class="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500">
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Nama Pengguna</label>
+            <input type="text" id="new-user-name" required placeholder="misal: Budi (Anak)" class="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500">
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Password</label>
+            <input type="password" id="new-user-pass" required placeholder="Password" class="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500">
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Role / Hak Akses</label>
+            <select id="new-user-role" class="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500">
+              <option value="family">Keluarga / Anak (Terbatas)</option>
+              <option value="admin">Admin (Full Akses)</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" class="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg transition">
+          + Tambah User
         </button>
       </form>
 
-      <div class="p-3 bg-slate-50 border border-slate-200 rounded-xl text-[11px] text-slate-500 space-y-1">
-        <p class="font-semibold text-slate-600">Akun Bawaan:</p>
-        <p>• <b>Admin (Akses Penuh):</b> ID <code>admin</code> • Password <code>admin123</code></p>
-        <p>• <b>User Biasa / Keluarga:</b> ID <code>keluarga</code> / <code>anak</code> • Password <code>keluarga123</code></p>
+      <!-- Daftar User Terdaftar -->
+      <div>
+        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">Daftar User Terdaftar</h4>
+        <div id="registered-users-list" class="space-y-2">
+          <!-- Dynamic List -->
+        </div>
       </div>
     </div>
   </div>
@@ -59,13 +101,10 @@
     const SUPABASE_URL = 'https://jbjzoynqzyfadhjqmnzu.supabase.co';
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpianpveW5xenlmYWRoanFtbnp1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1NzUzNDMsImV4cCI6MjExMTE1MTM0M30.w9cWLkfE3m4rKxVX6Y-RVdEoJUJBoaHs98W7rkMBvpg';
 
-    // Daftar Akun Login (Role: 'admin' | 'family')
-    const AUTH_USERS = [
-      { id: 'admin', password: '123', role: 'admin' },
-      { id: 'admin01', password: 'password123', role: 'admin' },
-      { id: 'keluarga', password: '123', role: 'family' },
-      { id: 'anak', password: '123', role: 'family' },
-      { id: 'anak01', password: 'password123', role: 'family' }
+    // Daftar Akun Login (Stored in localStorage)
+    let authUsers = JSON.parse(localStorage.getItem('fr_registered_users')) || [
+      { id: 'admin', name: 'Kepala Keluarga (Admin)', password: '123', role: 'admin' },
+      { id: 'anak', name: 'Anak', password: '123', role: 'family' }
     ];
 
     // App State
@@ -135,16 +174,82 @@
       document.getElementById('auth-modal').classList.add('hidden');
     }
 
+    // Modal Kelola User
+    function openUserMgmtModal() {
+      renderRegisteredUsersList();
+      document.getElementById('user-mgmt-modal').classList.remove('hidden');
+    }
+    function closeUserMgmtModal() {
+      document.getElementById('user-mgmt-modal').classList.add('hidden');
+    }
+
+    function handleAddUser(e) {
+      e.preventDefault();
+      const id = document.getElementById('new-user-id').value.trim();
+      const name = document.getElementById('new-user-name').value.trim();
+      const pass = document.getElementById('new-user-pass').value.trim();
+      const role = document.getElementById('new-user-role').value;
+
+      if (authUsers.some(u => u.id.toLowerCase() === id.toLowerCase())) {
+        alert('ID Login sudah digunakan! Gunakan ID lain.');
+        return;
+      }
+
+      authUsers.push({ id, name, password: pass, role });
+      localStorage.setItem('fr_registered_users', JSON.stringify(authUsers));
+
+      document.getElementById('new-user-id').value = '';
+      document.getElementById('new-user-name').value = '';
+      document.getElementById('new-user-pass').value = '';
+      
+      renderRegisteredUsersList();
+    }
+
+    function deleteUser(id) {
+      if (id === 'admin') {
+        alert('User admin utama tidak dapat dihapus!');
+        return;
+      }
+      if (!confirm(`Hapus user "${id}"?`)) return;
+
+      authUsers = authUsers.filter(u => u.id !== id);
+      localStorage.setItem('fr_registered_users', JSON.stringify(authUsers));
+      renderRegisteredUsersList();
+    }
+
+    function renderRegisteredUsersList() {
+      const container = document.getElementById('registered-users-list');
+      if (!container) return;
+      container.innerHTML = '';
+
+      authUsers.forEach(u => {
+        container.innerHTML += `
+          <div class="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl border border-slate-200 text-xs">
+            <div>
+              <span class="font-bold text-slate-800">${u.name}</span> 
+              <span class="text-slate-400">(@${u.id})</span>
+              <span class="ml-2 text-[10px] px-2 py-0.5 rounded-full font-semibold ${u.role === 'admin' ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-200 text-slate-600'}">
+                ${u.role.toUpperCase()}
+              </span>
+            </div>
+            ${u.id !== 'admin' ? `
+            <button onclick="deleteUser('${u.id}')" class="text-slate-300 hover:text-rose-600 transition">
+              <i class="fa-solid fa-trash text-xs"></i>
+            </button>` : ''}
+          </div>
+        `;
+      });
+    }
+
     function handleUserLogin(e) {
       e.preventDefault();
       const id = document.getElementById('login-id').value.trim();
-      const name = document.getElementById('login-name').value.trim();
       const pass = document.getElementById('login-password').value.trim();
       const errMsg = document.getElementById('auth-error-msg');
 
-      const found = AUTH_USERS.find(u => u.id.toLowerCase() === id.toLowerCase() && u.password === pass);
+      const found = authUsers.find(u => u.id.toLowerCase() === id.toLowerCase() && u.password === pass);
       if (found) {
-        currentUser = { id: found.id, name: name || found.id, role: found.role };
+        currentUser = { id: found.id, name: found.name, role: found.role };
         currentRole = found.role;
         localStorage.setItem('fr_current_user', JSON.stringify(currentUser));
         errMsg.classList.add('hidden');
