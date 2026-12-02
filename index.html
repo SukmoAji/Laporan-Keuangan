@@ -33,13 +33,13 @@
             <p class="text-xs text-slate-400">Atur Anggaran, Alokasi & Tagihan</p>
           </div>
         </div>
-        <div class="flex items-center gap-2">
-          <span id="db-status-badge" class="px-3 py-1 text-xs font-semibold rounded-full bg-amber-100 text-amber-700 flex items-center gap-1.5">
-            <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span> Mode Lokal
+        <div id="header-actions" class="flex items-center gap-2">
+          <span id="role-badge" class="px-3 py-1 text-xs font-semibold rounded-full bg-indigo-100 text-indigo-700 flex items-center gap-1.5">
+            <i class="fa-solid fa-user-shield"></i> Admin
           </span>
-          <button onclick="openConfigModal()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium rounded-lg flex items-center gap-2 transition">
-            <i class="fa-solid fa-database text-indigo-600"></i>
-            <span class="hidden sm:inline">Koneksi Database</span>
+          <button id="btn-auth-menu" onclick="openAuthModal()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium rounded-lg flex items-center gap-2 transition">
+            <i class="fa-solid fa-key text-indigo-600"></i>
+            <span class="hidden sm:inline">Authorization</span>
           </button>
         </div>
       </div>
@@ -50,7 +50,7 @@
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
     <!-- Top Summary Cards -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+    <div id="summary-section" class="grid grid-cols-1 md:grid-cols-3 gap-5">
       <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
         <div>
           <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Total Saldo Kas</p>
@@ -105,12 +105,12 @@
       <!-- Form Input -->
       <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 lg:col-span-1">
         <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
-          <i class="fa-solid fa-pen-to-square text-indigo-600"></i> Catat Transaksi
+          <i class="fa-solid fa-pen-to-square text-indigo-600"></i> <span id="form-title">Catat Transaksi</span>
         </h3>
 
         <form id="transaction-form" onsubmit="handleFormSubmit(event)" class="space-y-4">
           <!-- Tipe Transaksi -->
-          <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl">
+          <div id="type-selector-wrapper" class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl">
             <button type="button" id="btn-type-expense" onclick="selectType('expense')" class="py-2 text-sm font-medium rounded-lg bg-rose-600 text-white transition">
               <i class="fa-solid fa-minus-circle mr-1"></i> Pengeluaran
             </button>
@@ -155,7 +155,7 @@
       </div>
 
       <!-- Chart Visualisasi -->
-      <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 lg:col-span-2 flex flex-col justify-between">
+      <div id="chart-section" class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 lg:col-span-2 flex flex-col justify-between">
         <div class="flex justify-between items-center mb-4">
           <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
             <i class="fa-solid fa-chart-pie text-indigo-600"></i> Visualisasi Pengeluaran per Pos
@@ -168,13 +168,13 @@
     </div>
 
     <!-- Section: Pos Tagihan (Bills) -->
-    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
+    <div id="bills-section" class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
       <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
         <div>
           <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
             <i class="fa-solid fa-file-invoice-dollar text-indigo-600"></i> Grup Tagihan (Bills)
           </h3>
-          <p class="text-xs text-slate-400">Bayar tagihan berkala secara langsung untuk mencatat pengeluaran otomatis</p>
+          <p class="text-xs text-slate-400">Bayar tagihan berkala secara langsung untuk mencatat pengeluaran otomatis (tagihan terbayar otomatis tersembunyi)</p>
         </div>
         <button onclick="openBillModal()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-xl flex items-center gap-2 transition shadow-sm">
           <i class="fa-solid fa-plus"></i> Tambah Pos Tagihan
@@ -188,15 +188,15 @@
     </div>
 
     <!-- Section: Alokasi Setiap Kebutuhan -->
-    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
+    <div id="allocations-section" class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6">
       <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
         <div>
           <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
             <i class="fa-solid fa-boxes-packing text-indigo-600"></i> Alokasi Kebutuhan
           </h3>
-          <p class="text-xs text-slate-400">Tekan tombol <b>Allocate</b> untuk menentukan/mengisi batas dana setiap kebutuhan</p>
+          <p id="allocation-subtitle" class="text-xs text-slate-400">Tekan tombol <b>Allocate</b> untuk menentukan/mengisi batas dana setiap kebutuhan</p>
         </div>
-        <button onclick="openAllocationModal()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-xl flex items-center gap-2 transition shadow-sm">
+        <button id="btn-add-allocation" onclick="openAllocationModal()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-xl flex items-center gap-2 transition shadow-sm">
           <i class="fa-solid fa-plus"></i> Tambah Pos Alokasi Baru
         </button>
       </div>
@@ -208,7 +208,7 @@
     </div>
 
     <!-- Section: Riwayat Transaksi -->
-    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+    <div id="history-section" class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
       <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
           <i class="fa-solid fa-clock-rotate-left text-indigo-600"></i> Riwayat Transaksi
@@ -323,32 +323,49 @@
     </div>
   </div>
 
-  <!-- Modal Config Supabase -->
-  <div id="config-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center hidden">
-    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 m-4 space-y-4">
+  <!-- Modal Authorization (Admin / Keluarga / Anak) -->
+  <div id="auth-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center hidden">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 m-4 space-y-4">
       <div class="flex justify-between items-center">
-        <h3 class="text-lg font-bold text-slate-800">Pengaturan Supabase Database</h3>
-        <button onclick="closeConfigModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+        <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+          <i class="fa-solid fa-user-lock text-indigo-600"></i> Authorization & Akses Keluarga
+        </h3>
+        <button onclick="closeAuthModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
-      <div>
-        <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Supabase URL</label>
-        <input type="text" id="cfg-url" placeholder="https://xyz.supabase.co" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500">
+
+      <div class="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+        <p class="text-xs font-bold text-slate-700">Mode Keluarga / Anak (Terbatas)</p>
+        <p class="text-[11px] text-slate-500 leading-relaxed">
+          Hanya dapat mencatat <b>Pengeluaran</b> dan melihat <b>Alokasi Kebutuhan</b>. Riwayat transaksi, total saldo, tagihan, dan menu Authorization disembunyikan.
+        </p>
+        <button type="button" onclick="switchToFamilyMode()" class="w-full py-2 bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold rounded-xl transition">
+          Aktifkan Mode Keluarga / Anak
+        </button>
       </div>
-      <div>
-        <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Supabase Anon Key</label>
-        <input type="password" id="cfg-key" placeholder="ey..." class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500">
-      </div>
-      <div class="flex justify-between items-center pt-2">
-        <button onclick="resetConfig()" class="px-4 py-2 bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-semibold rounded-xl transition">Reset Ke Lokal</button>
-        <button onclick="saveConfig()" class="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl transition">Simpan & Hubungkan</button>
-      </div>
+
+      <form onsubmit="handleAdminUnlock(event)" class="p-3.5 bg-indigo-50/60 border border-indigo-100 rounded-xl space-y-3">
+        <p class="text-xs font-bold text-indigo-900">Kembali ke Mode Admin (Penuh)</p>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-600 uppercase mb-1">PIN Admin (Default: 1234)</label>
+          <input type="password" id="admin-pin-input" placeholder="Masukkan PIN Admin" class="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <button type="submit" class="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl transition">
+          Masuk Mode Admin
+        </button>
+      </form>
     </div>
   </div>
 
   <!-- JavaScript Logic -->
   <script>
+    // Konfigurasi Supabase Langsung
+    const SUPABASE_URL = 'https://jbjzoynqzyfadhjqmnzu.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpianpveW5xenlmYWRoanFtbnp1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1NzUzNDMsImV4cCI6MjExMTE1MTM0M30.w9cWLkfE3m4rKxVX6Y-RVdEoJUJBoaHs98W7rkMBvpg';
+    const ADMIN_PIN = localStorage.getItem('fr_admin_pin') || '1234';
+
     // App State
     let transactions = [];
+    let currentRole = localStorage.getItem('fr_user_role') || 'admin'; // 'admin' | 'family'
     
     // Initial Group Allocations (Pos Kebutuhan)
     let allocations = JSON.parse(localStorage.getItem('fr_allocations')) || [
@@ -389,25 +406,62 @@
       return 'Rp ' + new Intl.NumberFormat('id-ID').format(num || 0);
     }
 
-    // Init Supabase Connection
-    function initSupabase() {
-      const url = localStorage.getItem('supabase_url');
-      const key = localStorage.getItem('supabase_key');
-      const badge = document.getElementById('db-status-badge');
+    // Apply Role Visibility (Admin vs Family/Child)
+    function applyRolePermissions() {
+      const isFamily = currentRole === 'family';
+      const roleBadge = document.getElementById('role-badge');
+      const authBtn = document.getElementById('btn-auth-menu');
+      const summarySec = document.getElementById('summary-section');
+      const chartSec = document.getElementById('chart-section');
+      const billsSec = document.getElementById('bills-section');
+      const historySec = document.getElementById('history-section');
+      const typeSelector = document.getElementById('type-selector-wrapper');
+      const formTitle = document.getElementById('form-title');
+      const addAllocBtn = document.getElementById('btn-add-allocation');
+      const allocSubtitle = document.getElementById('allocation-subtitle');
 
-      if (url && key && window.supabase) {
+      if (isFamily) {
+        currentType = 'expense';
+        selectType('expense');
+        roleBadge.className = "px-3 py-1 text-xs font-semibold rounded-full bg-amber-100 text-amber-800 flex items-center gap-1.5";
+        roleBadge.innerHTML = `<i class="fa-solid fa-child-reaching"></i> Mode Keluarga / Anak`;
+        authBtn.classList.add('hidden');
+        summarySec.classList.add('hidden');
+        chartSec.classList.add('hidden');
+        billsSec.classList.add('hidden');
+        historySec.classList.add('hidden');
+        typeSelector.classList.add('hidden');
+        addAllocBtn.classList.add('hidden');
+        formTitle.textContent = 'Catat Pengeluaran';
+        allocSubtitle.textContent = 'Pantau sisa dana pada setiap pos alokasi kebutuhan';
+      } else {
+        roleBadge.className = "px-3 py-1 text-xs font-semibold rounded-full bg-indigo-100 text-indigo-700 flex items-center gap-1.5";
+        roleBadge.innerHTML = `<i class="fa-solid fa-user-shield"></i> Admin`;
+        authBtn.classList.remove('hidden');
+        summarySec.classList.remove('hidden');
+        chartSec.classList.remove('hidden');
+        billsSec.classList.remove('hidden');
+        historySec.classList.remove('hidden');
+        typeSelector.classList.remove('hidden');
+        addAllocBtn.classList.remove('hidden');
+        formTitle.textContent = 'Catat Transaksi';
+        allocSubtitle.innerHTML = 'Tekan tombol <b>Allocate</b> untuk menentukan/mengisi batas dana setiap kebutuhan';
+      }
+    }
+
+    // Init Supabase Directly
+    function initSupabase() {
+      applyRolePermissions();
+
+      if (SUPABASE_URL && SUPABASE_ANON_KEY && window.supabase) {
         try {
-          supabaseClient = window.supabase.createClient(url, key);
-          badge.className = "px-3 py-1 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-700 flex items-center gap-1.5";
-          badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span> Supabase Connected`;
+          supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
           fetchTransactions();
           return;
         } catch (e) {
           console.error("Supabase error:", e);
         }
       }
-      badge.className = "px-3 py-1 text-xs font-semibold rounded-full bg-amber-100 text-amber-700 flex items-center gap-1.5";
-      badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span> Mode Lokal`;
       transactions = JSON.parse(localStorage.getItem('local_transactions')) || [];
       renderApp();
     }
@@ -429,16 +483,17 @@
     // Form Handle (Expense or Income)
     async function handleFormSubmit(e) {
       e.preventDefault();
+      const effectiveType = currentRole === 'family' ? 'expense' : currentType;
       const amount = parseCurrency(document.getElementById('input-amount').value);
       const remark = document.getElementById('input-remark').value;
       const date = document.getElementById('input-date').value;
       const categorySelect = document.getElementById('input-category');
-      const category = currentType === 'expense' ? (categorySelect.value || 'Umum') : 'Pemasukan';
+      const category = effectiveType === 'expense' ? (categorySelect.value || 'Umum') : 'Pemasukan';
 
       if (!amount || amount <= 0) return alert('Masukkan nominal yang valid');
 
       const item = {
-        type: currentType,
+        type: effectiveType,
         amount: amount,
         category: category,
         date: date,
@@ -460,7 +515,7 @@
       document.getElementById('input-remark').value = '';
     }
 
-    // Delete Transaction
+    // Delete Transaction (automatically restores bill visibility if a bill payment was deleted)
     async function deleteTransaction(id) {
       if (!confirm('Hapus transaksi ini?')) return;
       if (supabaseClient) {
@@ -502,12 +557,12 @@
 
     // Type Selector
     function selectType(type) {
-      currentType = type;
+      currentType = currentRole === 'family' ? 'expense' : type;
       const btnExp = document.getElementById('btn-type-expense');
       const btnInc = document.getElementById('btn-type-income');
       const catWrap = document.getElementById('category-wrapper');
 
-      if (type === 'expense') {
+      if (currentType === 'expense') {
         btnExp.className = "py-2 text-sm font-medium rounded-lg bg-rose-600 text-white transition";
         btnInc.className = "py-2 text-sm font-medium rounded-lg text-slate-600 hover:text-slate-900 transition";
         catWrap.style.display = 'block';
@@ -533,19 +588,22 @@
       });
       select.appendChild(grpAlloc);
 
-      const grpBills = document.createElement('optgroup');
-      grpBills.label = 'Tagihan';
-      bills.forEach(b => {
-        const opt = document.createElement('option');
-        opt.value = b.name;
-        opt.textContent = b.name;
-        grpBills.appendChild(opt);
-      });
-      select.appendChild(grpBills);
+      if (currentRole !== 'family') {
+        const grpBills = document.createElement('optgroup');
+        grpBills.label = 'Tagihan';
+        bills.forEach(b => {
+          const opt = document.createElement('option');
+          opt.value = b.name;
+          opt.textContent = b.name;
+          grpBills.appendChild(opt);
+        });
+        select.appendChild(grpBills);
+      }
     }
 
     // Main App Render Function
     function renderApp() {
+      applyRolePermissions();
       updateCategoryDropdown();
 
       let totalIncome = 0;
@@ -575,123 +633,147 @@
 
       // Render Allocations, Bills, & Warning Check
       renderAllocations(totalIncome, expensePerCategory);
-      renderBills();
+      renderBills(transactions);
 
       // Render History Table & Chart
       renderTransactions();
       renderChart(expensePerCategory);
     }
 
-    // Render Allocations Grid
+    // Render Allocation Grid, Over-allocation Warning, & Over-spent Suggestions
     function renderAllocations(totalIncome, expensePerCategory) {
       const grid = document.getElementById('allocation-grid');
-      const suggestionContainer = document.getElementById('suggestion-container');
       const banner = document.getElementById('overbudget-banner');
-      
+      const bannerText = document.getElementById('overbudget-banner-text');
+      const suggContainer = document.getElementById('suggestion-container');
+
       grid.innerHTML = '';
-      suggestionContainer.innerHTML = '';
-      
+      suggContainer.innerHTML = '';
+      let hasSuggestion = false;
+
       let totalAllocated = 0;
-      let hasMinusSuggestion = false;
+      allocations.forEach(a => totalAllocated += (a.allocated || 0));
 
-      allocations.forEach(alloc => {
-        totalAllocated += alloc.allocated;
-        const spent = expensePerCategory[alloc.name] || 0;
-        const remaining = alloc.allocated - spent;
-        const ratio = alloc.allocated > 0 ? (remaining / alloc.allocated) * 100 : 0;
+      // Check if Total Allocated exceeds Total Income (hidden in family mode)
+      if (currentRole !== 'family' && totalAllocated > totalIncome) {
+        const deficit = totalAllocated - totalIncome;
+        banner.classList.remove('hidden');
+        bannerText.textContent = `Total dana yang dialokasikan (${formatRp(totalAllocated)}) melebihi Total Pemasukan (${formatRp(totalIncome)}). Keuangan mengalami defisit / minus sebesar ${formatRp(deficit)}.`;
+      } else {
+        banner.classList.add('hidden');
+      }
 
-        let statusBg = "bg-emerald-50 text-emerald-700 border-emerald-200";
-        let progressBg = "bg-emerald-500";
-        let statusText = "Aman";
+      allocations.forEach(a => {
+        const spent = expensePerCategory[a.name] || 0;
+        const allocated = a.allocated || 0;
+        const remaining = allocated - spent;
+        const isMinus = remaining < 0;
 
-        if (remaining < 0) {
-          statusBg = "bg-rose-50 text-rose-700 border-rose-200";
-          progressBg = "bg-rose-600";
-          statusText = "MINUS / OVERBUDGET";
+        let cardBorder = "border-slate-200";
+        let statusBadge = `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">Aman</span>`;
+        let barColor = "bg-emerald-500";
+        let pctUsed = allocated > 0 ? Math.min(100, (spent / allocated) * 100) : 0;
 
-          hasMinusSuggestion = true;
-          suggestionContainer.innerHTML += `
-            <div class="p-4 bg-rose-50 border border-rose-200 rounded-2xl flex items-center gap-3 text-rose-900 shadow-sm">
-              <i class="fa-solid fa-triangle-exclamation text-rose-600 text-xl"></i>
+        if (isMinus) {
+          cardBorder = "border-rose-300 bg-rose-50/30";
+          statusBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 animate-pulse">MINUS</span>`;
+          barColor = "bg-rose-600";
+          pctUsed = 100;
+
+          hasSuggestion = true;
+          suggContainer.innerHTML += `
+            <div class="p-4 bg-amber-50 border border-amber-200 rounded-2xl flex items-start gap-3 text-amber-900 shadow-sm">
+              <i class="fa-solid fa-lightbulb text-amber-500 text-xl mt-0.5"></i>
               <div>
-                <p class="font-bold text-sm">Pos "${alloc.name}" Melebihi Anggaran (${formatRp(Math.abs(remaining))})</p>
-                <p class="text-xs text-rose-700 mt-0.5">Saran Berhemat: Kurangi belanja non-esensial pada pos ini atau alokasikan kembali sisa dana dari pos lain.</p>
+                <p class="font-bold text-sm">Saran Berhemat Pos "${a.name}" (Saldo Minus ${formatRp(Math.abs(remaining))})</p>
+                <p class="text-xs text-amber-700 mt-0.5">Pengeluaran pada pos ini telah melewati batas alokasi (${formatRp(allocated)}). Kurangi frekuensi transaksi non-esensial, alihkan dana darurat/tabungan jika mendesak, atau review ulang kebutuhan pos "${a.name}" bulan depan.</p>
               </div>
-            </div>`;
-        } else if (ratio <= 30 && alloc.allocated > 0) {
-          statusBg = "bg-amber-50 text-amber-700 border-amber-200";
-          progressBg = "bg-amber-500";
-          statusText = "MENIPIS (<30%)";
-
-          hasMinusSuggestion = true;
-          suggestionContainer.innerHTML += `
-            <div class="p-4 bg-amber-50 border border-amber-200 rounded-2xl flex items-center gap-3 text-amber-900 shadow-sm">
-              <i class="fa-solid fa-lightbulb text-amber-600 text-xl"></i>
-              <div>
-                <p class="font-bold text-sm">Saran Berhemat: Pos "${alloc.name}" Tersisa ${ratio.toFixed(0)}% (${formatRp(remaining)})</p>
-                <p class="text-xs text-amber-700 mt-0.5">Pertimbangkan untuk membatasi pengeluaran pos ini sampai periode berikutnya.</p>
-              </div>
-            </div>`;
+            </div>
+          `;
+        } else if (allocated > 0 && remaining <= allocated * 0.1) {
+          statusBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">KRITIS (≤10%)</span>`;
+          barColor = "bg-rose-500";
+        } else if (allocated > 0 && remaining <= allocated * 0.3) {
+          statusBadge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-700">HEMAT (≤30%)</span>`;
+          barColor = "bg-amber-500";
         }
 
+        const safeName = (a.name || '').replace(/'/g, "\\'");
+        const actionButtons = currentRole === 'family' ? '' : `
+          <div class="flex items-center gap-1">
+            <button onclick="openAllocateModal('${a.id}', '${safeName}', ${allocated})" class="px-2.5 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 text-xs font-semibold rounded-lg border border-indigo-200 transition">
+              Allocate
+            </button>
+            <button onclick="deleteAllocation('${a.id}')" class="text-slate-300 hover:text-rose-600 transition p-1">
+              <i class="fa-solid fa-trash text-xs"></i>
+            </button>
+          </div>
+        `;
+
         grid.innerHTML += `
-          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-col justify-between relative group">
+          <div class="bg-slate-50 border ${cardBorder} rounded-2xl p-4 flex flex-col justify-between">
             <div>
-              <div class="flex justify-between items-start mb-2">
-                <div class="flex items-center gap-2">
-                  <h4 class="font-bold text-slate-800 text-sm">${alloc.name}</h4>
-                  <button onclick="openAllocateModal('${alloc.id}', '${alloc.name}', ${alloc.allocated})" class="px-2 py-0.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-600 text-xs font-semibold rounded-lg border border-indigo-200 transition">
-                    Allocate / Edit
-                  </button>
+              <div class="flex justify-between items-start mb-2 gap-2">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h4 class="font-bold text-slate-800 text-sm">${a.name}</h4>
+                  ${actionButtons}
                 </div>
-                <button onclick="deleteAllocation('${alloc.id}')" class="text-slate-300 hover:text-rose-600 transition p-1">
-                  <i class="fa-solid fa-trash text-xs"></i>
-                </button>
+                ${statusBadge}
               </div>
-
-              ${alloc.remark ? `<span class="text-[11px] bg-slate-200 text-slate-600 px-2 py-0.5 rounded font-mono">${alloc.remark}</span>` : ''}
-
-              <div class="mt-4 space-y-1">
+              ${a.remark ? `<span class="text-[11px] bg-slate-200 text-slate-600 px-2 py-0.5 rounded font-mono">${a.remark}</span>` : ''}
+              
+              <div class="mt-3 space-y-1">
                 <div class="flex justify-between text-xs text-slate-500">
                   <span>Terpakai: ${formatRp(spent)}</span>
-                  <span>Alokasi: ${formatRp(alloc.allocated)}</span>
+                  <span>Alokasi: ${formatRp(allocated)}</span>
                 </div>
                 <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
-                  <div class="${progressBg} h-full transition-all duration-300" style="width: ${alloc.allocated > 0 ? Math.min(100, Math.max(0, (spent / alloc.allocated) * 100)) : 100}%"></div>
+                  <div class="${barColor} h-full transition-all duration-300" style="width: ${pctUsed}%"></div>
                 </div>
               </div>
             </div>
 
             <div class="mt-4 pt-3 border-t border-slate-200 flex justify-between items-center text-xs">
-              <span class="text-slate-500">Sisa Saldo Alokasi:</span>
-              <span class="font-bold ${remaining < 0 ? 'text-rose-600' : 'text-slate-800'}">${formatRp(remaining)}</span>
+              <span class="text-slate-500">Sisa Saldo Pos:</span>
+              <span class="font-bold ${isMinus ? 'text-rose-600' : 'text-slate-800'}">${isMinus ? '-' + formatRp(Math.abs(remaining)) : formatRp(remaining)}</span>
             </div>
           </div>
         `;
       });
 
-      // Show/Hide Over-allocation warning banner
-      const totalBillsAmount = bills.reduce((acc, b) => acc + b.amount, 0);
-      const grandTotalRequired = totalAllocated + totalBillsAmount;
-
-      if (grandTotalRequired > totalIncome && totalIncome > 0) {
-        banner.classList.remove('hidden');
-        document.getElementById('overbudget-banner-text').textContent = 
-          `Total Dana Alokasi (${formatRp(totalAllocated)}) + Tagihan (${formatRp(totalBillsAmount)}) = ${formatRp(grandTotalRequired)} melebihi Total Pemasukan (${formatRp(totalIncome)}). Minus: ${formatRp(grandTotalRequired - totalIncome)}.`;
-      } else {
-        banner.classList.add('hidden');
-      }
-
-      if (hasMinusSuggestion) suggestionContainer.classList.remove('hidden');
-      else suggestionContainer.classList.add('hidden');
+      if (hasSuggestion) suggContainer.classList.remove('hidden');
+      else suggContainer.classList.add('hidden');
     }
 
-    // Render Bills Grid
-    function renderBills() {
+    // Check whether a bill has already been paid (matching expense category/description)
+    function isBillPaid(bill, txList) {
+      const billNameLower = (bill.name || '').toLowerCase();
+      return txList.some(t => {
+        if (t.type !== 'expense') return false;
+        const catMatch = (t.category || '').toLowerCase() === billNameLower;
+        const descMatch = (t.description || '').toLowerCase().includes(`pembayaran tagihan: ${billNameLower}`);
+        return catMatch || descMatch;
+      });
+    }
+
+    // Render Bills Grid (automatically hiding bills that have already been paid)
+    function renderBills(txList = transactions) {
       const grid = document.getElementById('bill-grid');
       grid.innerHTML = '';
 
-      bills.forEach(bill => {
+      const unpaidBills = bills.filter(bill => !isBillPaid(bill, txList));
+
+      if (unpaidBills.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full text-center py-8 bg-slate-50 border border-dashed border-slate-200 rounded-2xl">
+            <p class="text-sm font-semibold text-emerald-700"><i class="fa-solid fa-circle-check mr-1"></i> Semua tagihan sudah lunas / terbayar</p>
+            <p class="text-xs text-slate-400 mt-1">Tagihan yang sudah dibayar otomatis disembunyikan agar tampilan tetap rapi.</p>
+          </div>
+        `;
+        return;
+      }
+
+      unpaidBills.forEach(bill => {
         const safeName = (bill.name || '').replace(/'/g, "\\'");
         const safeRemark = (bill.remark || '').replace(/'/g, "\\'");
         grid.innerHTML += `
@@ -896,29 +978,34 @@
       renderApp();
     }
 
-    // Config Modal Controls
-    function openConfigModal() {
-      document.getElementById('cfg-url').value = localStorage.getItem('supabase_url') || '';
-      document.getElementById('cfg-key').value = localStorage.getItem('supabase_key') || '';
-      document.getElementById('config-modal').classList.remove('hidden');
-    }
-    function closeConfigModal() { document.getElementById('config-modal').classList.add('hidden'); }
-
-    function saveConfig() {
-      const url = document.getElementById('cfg-url').value.trim();
-      const key = document.getElementById('cfg-key').value.trim();
-      localStorage.setItem('supabase_url', url);
-      localStorage.setItem('supabase_key', key);
-      closeConfigModal();
-      initSupabase();
+    // Authorization Modal Controls
+    function openAuthModal() {
+      document.getElementById('admin-pin-input').value = '';
+      document.getElementById('auth-modal').classList.remove('hidden');
     }
 
-    function resetConfig() {
-      localStorage.removeItem('supabase_url');
-      localStorage.removeItem('supabase_key');
-      supabaseClient = null;
-      closeConfigModal();
-      initSupabase();
+    function closeAuthModal() {
+      document.getElementById('auth-modal').classList.add('hidden');
+    }
+
+    function switchToFamilyMode() {
+      currentRole = 'family';
+      localStorage.setItem('fr_user_role', 'family');
+      closeAuthModal();
+      renderApp();
+    }
+
+    function handleAdminUnlock(e) {
+      e.preventDefault();
+      const pin = document.getElementById('admin-pin-input').value.trim();
+      if (pin === ADMIN_PIN) {
+        currentRole = 'admin';
+        localStorage.setItem('fr_user_role', 'admin');
+        closeAuthModal();
+        renderApp();
+      } else {
+        alert('PIN Admin salah! Default PIN adalah 1234.');
+      }
     }
 
     window.onload = initSupabase;
