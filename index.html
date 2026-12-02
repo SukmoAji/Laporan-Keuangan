@@ -1,23 +1,297 @@
-<!-- ... existing code ... -->
-        <div id="header-actions" class="flex items-center gap-2">
-          <!-- Button Kelola User (Khusus Admin) -->
-          <button id="btn-manage-users" onclick="openUserMgmtModal()" class="admin-only px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-sm font-medium rounded-lg flex items-center gap-2 transition">
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Finance Report - Pengatur Keuangan & Pos Anggaran</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Chart.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+  <!-- Supabase JS SDK -->
+  <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Header / Navigation Bar -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex justify-between h-16 items-center">
+        <div class="flex items-center gap-3">
+          <div class="bg-indigo-600 text-white p-2.5 rounded-xl shadow-md">
+            <i class="fa-solid fa-chart-line text-xl"></i>
+          </div>
+          <div>
+            <h1 class="text-xl font-bold bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">Finance Report</h1>
+            <p class="text-xs text-slate-400">Atur Keuangan & Pos Kebutuhan</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <!-- Quick Status Supabase -->
+          <span id="db-status-badge" class="px-3 py-1 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-700 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Supabase
+          </span>
+
+          <!-- Admin Button: Manage Users -->
+          <button id="btn-manage-users" onclick="openUserMgmtModal()" class="admin-only px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-medium rounded-xl flex items-center gap-1.5 transition">
             <i class="fa-solid fa-users-gear text-indigo-600"></i>
             <span class="hidden sm:inline">Kelola User</span>
           </button>
           
-          <span id="role-badge" class="px-3 py-1 text-xs font-semibold rounded-full bg-indigo-100 text-indigo-700 flex items-center gap-1.5">
-            <i class="fa-solid fa-user-shield"></i> <span id="active-user-label">Admin</span>
+          <!-- Role Badge -->
+          <span class="px-3 py-1 text-xs font-semibold rounded-full bg-indigo-100 text-indigo-700 flex items-center gap-1.5">
+            <i class="fa-solid fa-user-circle"></i> <span id="active-user-label">Admin</span>
           </span>
-          <button id="btn-auth-menu" onclick="openAuthModal()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium rounded-lg flex items-center gap-2 transition">
+
+          <!-- Switch User Button -->
+          <button onclick="openAuthModal()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium rounded-xl flex items-center gap-1.5 transition">
             <i class="fa-solid fa-right-to-bracket text-indigo-600"></i>
-            <span class="hidden sm:inline">Ganti User / Login</span>
+            <span class="hidden sm:inline">Ganti User</span>
           </button>
         </div>
       </div>
     </div>
   </header>
-  <!-- Modal Authorization / Login -->
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- Top Summary Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+      <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Total Saldo Bersih</p>
+          <h2 id="total-balance" class="text-2xl font-bold text-slate-900 mt-1">Rp 0</h2>
+          <p class="text-xs text-slate-400 mt-1">Pemasukan - Pengeluaran</p>
+        </div>
+        <div class="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center text-xl">
+          <i class="fa-solid fa-scale-balanced"></i>
+        </div>
+      </div>
+
+      <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Total Pemasukan</p>
+          <h2 id="total-income" class="text-2xl font-bold text-emerald-600 mt-1">Rp 0</h2>
+          <p class="text-xs text-slate-400 mt-1"><span id="income-count">0</span> Transaksi</p>
+        </div>
+        <div class="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center text-xl">
+          <i class="fa-solid fa-arrow-trend-up"></i>
+        </div>
+      </div>
+
+      <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
+        <div>
+          <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Total Pengeluaran</p>
+          <h2 id="total-expense" class="text-2xl font-bold text-rose-600 mt-1">Rp 0</h2>
+          <p class="text-xs text-slate-400 mt-1"><span id="expense-count">0</span> Transaksi</p>
+        </div>
+        <div class="w-12 h-12 bg-rose-50 text-rose-600 rounded-xl flex items-center justify-center text-xl">
+          <i class="fa-solid fa-arrow-trend-down"></i>
+        </div>
+      </div>
+    </div>
+
+    <!-- Alert / Warning Container (Keuangan Minus / Pos Defisit) -->
+    <div id="alert-container" class="space-y-3 hidden">
+      <!-- Dynamic Warnings -->
+    </div>
+
+    <!-- Section 1: Grup Tagihan (Bill Pay) -->
+    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-4">
+      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+            <i class="fa-solid fa-file-invoice-dollar text-indigo-600"></i> Grup Tagihan Rutin (Bill Pay)
+          </h3>
+          <p class="text-xs text-slate-400">Tekan tombol <b>Pay</b> untuk otomatis membayar dan mencatat pengeluaran. Tagihan lunas akan tersembunyi.</p>
+        </div>
+        <button onclick="openBillModal()" class="admin-only px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium rounded-xl flex items-center gap-2 transition shadow-sm">
+          <i class="fa-solid fa-plus"></i> Tambah Tagihan
+        </button>
+      </div>
+
+      <div id="bill-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Dynamic Bill Cards -->
+      </div>
+    </div>
+
+    <!-- Section 2: Alokasi & Balance Pos Kebutuhan -->
+    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-4">
+      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div>
+          <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+            <i class="fa-solid fa-list-check text-indigo-600"></i> Alokasi Pos Kebutuhan
+          </h3>
+          <p class="text-xs text-slate-400">Gunakan tombol <b>Allocate</b> untuk menentukan nominal dana tiap kebutuhan.</p>
+        </div>
+        <button onclick="openBudgetModal()" class="admin-only px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium rounded-xl flex items-center gap-2 transition shadow-sm">
+          <i class="fa-solid fa-plus"></i> Buat Pos Kebutuhan
+        </button>
+      </div>
+
+      <div id="budget-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Dynamic Budget Cards -->
+      </div>
+    </div>
+
+    <!-- Section 3: Catat Transaksi & Visualisasi Chart -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      
+      <!-- Form Input Transaksi -->
+      <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 lg:col-span-1">
+        <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+          <i class="fa-solid fa-pen-to-square text-indigo-600"></i> Catat Transaksi
+        </h3>
+
+        <form id="transaction-form" onsubmit="handleFormSubmit(event)" class="space-y-4">
+          <!-- Tipe Transaksi -->
+          <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl">
+            <button type="button" id="btn-type-expense" onclick="selectType('expense')" class="py-2 text-xs font-semibold rounded-lg bg-rose-600 text-white transition">
+              <i class="fa-solid fa-minus-circle mr-1"></i> Pengeluaran
+            </button>
+            <button type="button" id="btn-type-income" onclick="selectType('income')" class="py-2 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition">
+              <i class="fa-solid fa-plus-circle mr-1"></i> Pemasukan
+            </button>
+          </div>
+
+          <!-- Nominal dengan Separator Ribuan -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Nominal (Rp)</label>
+            <div class="relative">
+              <span class="absolute left-3 top-2.5 text-slate-400 font-medium">Rp</span>
+              <input type="text" id="input-amount" required placeholder="0" oninput="formatCurrencyInput(this)" class="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold text-slate-800 text-lg">
+            </div>
+          </div>
+
+          <!-- Kategori Dropdown -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Pos / Kategori</label>
+            <select id="input-category" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-700 text-sm">
+              <!-- Categories Dynamic -->
+            </select>
+          </div>
+
+          <!-- Tanggal & Remark -->
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Tanggal</label>
+              <input type="date" id="input-date" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-700 text-xs">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Catatan / Ket.</label>
+              <input type="text" id="input-remark" placeholder="misal: Cash, Istri" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-700 text-xs">
+            </div>
+          </div>
+
+          <button type="submit" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-md transition flex items-center justify-center gap-2 text-sm">
+            <i class="fa-solid fa-floppy-disk"></i> Simpan Transaksi
+          </button>
+        </form>
+      </div>
+
+      <!-- Chart Visualisasi -->
+      <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 lg:col-span-2 flex flex-col justify-between">
+        <div class="flex justify-between items-center mb-4">
+          <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+            <i class="fa-solid fa-chart-pie text-indigo-600"></i> Visualisasi Pengeluaran
+          </h3>
+        </div>
+        <div class="relative w-full h-64 flex justify-center items-center">
+          <canvas id="expenseChart"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 4: Riwayat Transaksi (Khusus Admin) -->
+    <div class="admin-only bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+      <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+          <i class="fa-solid fa-clock-rotate-left text-indigo-600"></i> Riwayat Transaksi
+        </h3>
+        <div class="w-full sm:w-auto">
+          <input type="text" id="search-input" oninput="renderTransactions()" placeholder="Cari transaksi..." class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs w-full sm:w-48 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm text-slate-600">
+          <thead class="bg-slate-50 text-slate-400 uppercase text-[11px] font-semibold tracking-wider">
+            <tr>
+              <th class="py-3 px-4">Tanggal</th>
+              <th class="py-3 px-4">Pos / Kategori</th>
+              <th class="py-3 px-4">Remark</th>
+              <th class="py-3 px-4 text-right">Nominal</th>
+              <th class="py-3 px-4 text-center">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="transaction-rows" class="divide-y divide-slate-100">
+            <!-- Dynamic rows -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Modal Target Pos Kebutuhan (Allocate / Edit) -->
+  <div id="budget-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center hidden">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 m-4 space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 class="text-lg font-bold text-slate-800">Atur Target Pos Kebutuhan</h3>
+        <button onclick="closeBudgetModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <form onsubmit="saveBudgetTarget(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Nama Pos Kebutuhan</label>
+          <input type="text" id="budget-name" required placeholder="Contoh: Anak" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Target Anggaran / Allocate (Rp)</label>
+          <input type="text" id="budget-target" required placeholder="0" oninput="formatCurrencyInput(this)" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Remark / Catatan</label>
+          <input type="text" id="budget-remark" placeholder="Contoh: cash, istri, Mandiri" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs rounded-xl transition">Simpan Pos Kebutuhan</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Tagihan Baru / Edit -->
+  <div id="bill-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center hidden">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 m-4 space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 class="text-lg font-bold text-slate-800">Atur Tagihan Rutin</h3>
+        <button onclick="closeBillModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <form onsubmit="saveBillItem(event)" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Nama Tagihan</label>
+          <input type="text" id="bill-name" required placeholder="Contoh: Tagihan WiFi" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Nominal Tagihan (Rp)</label>
+          <input type="text" id="bill-amount" required placeholder="0" oninput="formatCurrencyInput(this)" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Remark / Catatan Payment</label>
+          <input type="text" id="bill-remark" placeholder="Contoh: BCA / Autodebet" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs rounded-xl transition">Simpan Tagihan</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Switch / Login User -->
   <div id="auth-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center hidden">
     <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 m-4 space-y-4">
       <div class="flex justify-between items-center">
@@ -26,18 +300,17 @@
         </h3>
         <button onclick="closeAuthModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
-
       <form onsubmit="handleUserLogin(event)" class="space-y-3">
         <div>
           <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">ID Login</label>
-          <input type="text" id="login-id" required placeholder="ID Login Anda" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <input type="text" id="login-id" required placeholder="misal: admin / anak" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Password</label>
-          <input type="password" id="login-password" required placeholder="Password" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <input type="password" id="login-password" required placeholder="Password" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
         </div>
         <p id="auth-error-msg" class="text-xs text-rose-600 font-medium hidden"></p>
-        <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl transition shadow-sm">
+        <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl transition shadow-sm">
           Masuk
         </button>
       </form>
@@ -54,7 +327,6 @@
         <button onclick="closeUserMgmtModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
 
-      <!-- Form Tambah User -->
       <form onsubmit="handleAddUser(event)" class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
         <h4 class="text-xs font-bold uppercase tracking-wider text-slate-600">Tambah User Baru</h4>
         <div class="grid grid-cols-2 gap-3">
@@ -64,7 +336,7 @@
           </div>
           <div>
             <label class="block text-[11px] font-semibold text-slate-500 mb-1">Nama Pengguna</label>
-            <input type="text" id="new-user-name" required placeholder="misal: Budi (Anak)" class="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500">
+            <input type="text" id="new-user-name" required placeholder="misal: Budi" class="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500">
           </div>
         </div>
         <div class="grid grid-cols-2 gap-3">
@@ -85,7 +357,6 @@
         </button>
       </form>
 
-      <!-- Daftar User Terdaftar -->
       <div>
         <h4 class="text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">Daftar User Terdaftar</h4>
         <div id="registered-users-list" class="space-y-2">
@@ -95,19 +366,22 @@
     </div>
   </div>
 
-  <!-- JavaScript Logic -->
+  <!-- JavaScript App Logic -->
   <script>
-    // Konfigurasi Supabase Langsung
+    // Config Supabase Direct Connection
     const SUPABASE_URL = 'https://jbjzoynqzyfadhjqmnzu.supabase.co';
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpianpveW5xenlmYWRoanFtbnp1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1NzUzNDMsImV4cCI6MjExMTE1MTM0M30.w9cWLkfE3m4rKxVX6Y-RVdEoJUJBoaHs98W7rkMBvpg';
 
-    // Daftar Akun Login (Stored in localStorage)
+    // State Applications
     let authUsers = JSON.parse(localStorage.getItem('fr_registered_users')) || [
       { id: 'admin', name: 'Kepala Keluarga (Admin)', password: '123', role: 'admin' },
       { id: 'anak', name: 'Anak', password: '123', role: 'family' }
     ];
 
-    // App State
+    let currentUser = JSON.parse(localStorage.getItem('fr_current_user')) || { id: 'admin', name: 'Admin', role: 'admin' };
+    let currentRole = currentUser.role || 'admin';
+    let currentType = 'expense';
+
     let transactions = [];
     let budgetTargets = JSON.parse(localStorage.getItem('budget_targets')) || [
       { category: 'Kebutuhan Rumah Tangga', target: 2000000, remark: 'cash' },
@@ -116,23 +390,17 @@
       { category: 'Hiburan', target: 500000, remark: 'cash' },
       { category: 'Nafkah', target: 1000000, remark: 'Istri' }
     ];
+
     let billItems = JSON.parse(localStorage.getItem('bill_items')) || [
       { category: 'Tagihan Listrik & Air', amount: 500000, remark: 'BCA' },
       { category: 'WiFi & Internet', amount: 350000, remark: 'Indihome' },
       { category: 'Cicilan CC Mandiri', amount: 300000, remark: 'Mandiri' }
     ];
 
-    let currentUser = JSON.parse(localStorage.getItem('fr_current_user')) || {
-      id: 'admin',
-      name: 'Admin',
-      role: 'admin'
-    };
-    let currentRole = currentUser.role || 'admin';
-    let currentType = 'expense';
     let supabaseClient = null;
     let chartInstance = null;
 
-    // Helper Utility Functions
+    // Helper Utils
     function parseCurrency(str) {
       if (!str) return 0;
       return parseFloat(str.toString().replace(/\./g, '').replace(/,/g, '.')) || 0;
@@ -147,7 +415,7 @@
       input.value = value ? new Intl.NumberFormat('id-ID').format(value) : '';
     }
 
-    // Role & Authorization Management
+    // Role UI Controls
     function applyUserRoleUI() {
       const activeLabel = document.getElementById('active-user-label');
       if (activeLabel) activeLabel.textContent = `${currentUser.name} (${currentRole.toUpperCase()})`;
@@ -167,79 +435,15 @@
       }
     }
 
-    function openAuthModal() {
-      document.getElementById('auth-modal').classList.remove('hidden');
-    }
-    function closeAuthModal() {
-      document.getElementById('auth-modal').classList.add('hidden');
-    }
+    // Auth & User Mgmt Modals
+    function openAuthModal() { document.getElementById('auth-modal').classList.remove('hidden'); }
+    function closeAuthModal() { document.getElementById('auth-modal').classList.add('hidden'); }
 
-    // Modal Kelola User
     function openUserMgmtModal() {
       renderRegisteredUsersList();
       document.getElementById('user-mgmt-modal').classList.remove('hidden');
     }
-    function closeUserMgmtModal() {
-      document.getElementById('user-mgmt-modal').classList.add('hidden');
-    }
-
-    function handleAddUser(e) {
-      e.preventDefault();
-      const id = document.getElementById('new-user-id').value.trim();
-      const name = document.getElementById('new-user-name').value.trim();
-      const pass = document.getElementById('new-user-pass').value.trim();
-      const role = document.getElementById('new-user-role').value;
-
-      if (authUsers.some(u => u.id.toLowerCase() === id.toLowerCase())) {
-        alert('ID Login sudah digunakan! Gunakan ID lain.');
-        return;
-      }
-
-      authUsers.push({ id, name, password: pass, role });
-      localStorage.setItem('fr_registered_users', JSON.stringify(authUsers));
-
-      document.getElementById('new-user-id').value = '';
-      document.getElementById('new-user-name').value = '';
-      document.getElementById('new-user-pass').value = '';
-      
-      renderRegisteredUsersList();
-    }
-
-    function deleteUser(id) {
-      if (id === 'admin') {
-        alert('User admin utama tidak dapat dihapus!');
-        return;
-      }
-      if (!confirm(`Hapus user "${id}"?`)) return;
-
-      authUsers = authUsers.filter(u => u.id !== id);
-      localStorage.setItem('fr_registered_users', JSON.stringify(authUsers));
-      renderRegisteredUsersList();
-    }
-
-    function renderRegisteredUsersList() {
-      const container = document.getElementById('registered-users-list');
-      if (!container) return;
-      container.innerHTML = '';
-
-      authUsers.forEach(u => {
-        container.innerHTML += `
-          <div class="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl border border-slate-200 text-xs">
-            <div>
-              <span class="font-bold text-slate-800">${u.name}</span> 
-              <span class="text-slate-400">(@${u.id})</span>
-              <span class="ml-2 text-[10px] px-2 py-0.5 rounded-full font-semibold ${u.role === 'admin' ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-200 text-slate-600'}">
-                ${u.role.toUpperCase()}
-              </span>
-            </div>
-            ${u.id !== 'admin' ? `
-            <button onclick="deleteUser('${u.id}')" class="text-slate-300 hover:text-rose-600 transition">
-              <i class="fa-solid fa-trash text-xs"></i>
-            </button>` : ''}
-          </div>
-        `;
-      });
-    }
+    function closeUserMgmtModal() { document.getElementById('user-mgmt-modal').classList.add('hidden'); }
 
     function handleUserLogin(e) {
       e.preventDefault();
@@ -261,7 +465,53 @@
       }
     }
 
-    // Render Logic
+    function handleAddUser(e) {
+      e.preventDefault();
+      const id = document.getElementById('new-user-id').value.trim();
+      const name = document.getElementById('new-user-name').value.trim();
+      const pass = document.getElementById('new-user-pass').value.trim();
+      const role = document.getElementById('new-user-role').value;
+
+      if (authUsers.some(u => u.id.toLowerCase() === id.toLowerCase())) {
+        alert('ID Login sudah terpakai!');
+        return;
+      }
+
+      authUsers.push({ id, name, password: pass, role });
+      localStorage.setItem('fr_registered_users', JSON.stringify(authUsers));
+
+      document.getElementById('new-user-id').value = '';
+      document.getElementById('new-user-name').value = '';
+      document.getElementById('new-user-pass').value = '';
+      renderRegisteredUsersList();
+    }
+
+    function deleteUser(id) {
+      if (id === 'admin') return alert('Admin utama tidak bisa dihapus');
+      if (!confirm(`Hapus user "${id}"?`)) return;
+      authUsers = authUsers.filter(u => u.id !== id);
+      localStorage.setItem('fr_registered_users', JSON.stringify(authUsers));
+      renderRegisteredUsersList();
+    }
+
+    function renderRegisteredUsersList() {
+      const container = document.getElementById('registered-users-list');
+      if (!container) return;
+      container.innerHTML = '';
+      authUsers.forEach(u => {
+        container.innerHTML += `
+          <div class="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl border border-slate-200 text-xs">
+            <div>
+              <span class="font-bold text-slate-800">${u.name}</span> <span class="text-slate-400">(@${u.id})</span>
+              <span class="ml-2 text-[10px] px-2 py-0.5 rounded-full font-semibold ${u.role === 'admin' ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-200 text-slate-600'}">${u.role.toUpperCase()}</span>
+            </div>
+            ${u.id !== 'admin' ? `<button onclick="deleteUser('${u.id}')" class="text-slate-300 hover:text-rose-600 transition"><i class="fa-solid fa-trash"></i></button>` : ''}
+          </div>
+        `;
+      });
+    }
+
+    // Main App Renderer
     function renderApp() {
       applyUserRoleUI();
       updateCategoryDropdown();
@@ -282,20 +532,14 @@
         }
       });
 
-      const totalBalanceElem = document.getElementById('total-balance');
-      const totalIncomeElem = document.getElementById('total-income');
-      const totalExpenseElem = document.getElementById('total-expense');
-      
-      if (totalBalanceElem) totalBalanceElem.textContent = formatRp(inc - exp);
-      if (totalIncomeElem) totalIncomeElem.textContent = formatRp(inc);
-      if (totalExpenseElem) totalExpenseElem.textContent = formatRp(exp);
+      document.getElementById('total-balance').textContent = formatRp(inc - exp);
+      document.getElementById('total-income').textContent = formatRp(inc);
+      document.getElementById('total-expense').textContent = formatRp(exp);
+      document.getElementById('income-count').textContent = incCnt;
+      document.getElementById('expense-count').textContent = expCnt;
 
-      const incCntElem = document.getElementById('income-count');
-      const expCntElem = document.getElementById('expense-count');
-      if (incCntElem) incCntElem.textContent = incCnt;
-      if (expCntElem) expCntElem.textContent = expCnt;
-
-      renderBudgetsAndBills(inc, expensePerCat);
+      renderBills(expensePerCat);
+      renderBudgets(inc, expensePerCat);
       renderTransactions();
       renderChart(expensePerCat);
     }
@@ -308,7 +552,7 @@
       budgetTargets.forEach(b => {
         const opt = document.createElement('option');
         opt.value = b.category;
-        opt.textContent = `[Alokasi] ${b.category}`;
+        opt.textContent = `[Pos] ${b.category}`;
         select.appendChild(opt);
       });
 
@@ -320,34 +564,110 @@
       });
     }
 
-    function renderBudgetsAndBills(totalIncome, expensePerCat) {
-      const budgetGrid = document.getElementById('budget-grid');
-      if (!budgetGrid) return;
-      budgetGrid.innerHTML = '';
+    // Render Tagihan (Bill Pay)
+    function renderBills(expensePerCat) {
+      const grid = document.getElementById('bill-grid');
+      if (!grid) return;
+      grid.innerHTML = '';
+
+      billItems.forEach(b => {
+        const paidAmount = expensePerCat[b.category] || 0;
+        const isPaid = paidAmount >= b.amount;
+
+        // Hide bill if paid
+        if (isPaid) return;
+
+        grid.innerHTML += `
+          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-col justify-between shadow-sm">
+            <div>
+              <div class="flex justify-between items-start mb-1">
+                <h4 class="font-bold text-slate-800 text-sm">${b.category}</h4>
+                <div class="flex items-center gap-1.5">
+                  <button onclick="editBill('${b.category}')" class="admin-only text-slate-400 hover:text-indigo-600 text-xs"><i class="fa-solid fa-pen"></i></button>
+                  <button onclick="deleteBill('${b.category}')" class="admin-only text-slate-300 hover:text-rose-600 text-xs"><i class="fa-solid fa-trash"></i></button>
+                </div>
+              </div>
+              ${b.remark ? `<span class="text-[11px] bg-slate-200 text-slate-600 px-2 py-0.5 rounded font-mono">${b.remark}</span>` : ''}
+              <p class="text-base font-bold text-slate-900 mt-3">${formatRp(b.amount)}</p>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-200 flex justify-between items-center">
+              <span class="text-xs text-amber-600 font-semibold"><i class="fa-regular fa-clock"></i> Belum Dibayar</span>
+              <button onclick="payBill('${b.category}', ${b.amount}, '${b.remark}')" class="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow transition flex items-center gap-1">
+                <i class="fa-solid fa-check"></i> Pay
+              </button>
+            </div>
+          </div>
+        `;
+      });
+
+      if (grid.children.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-6 text-slate-400 text-xs">Semua tagihan rutin telah lunas dibayar!</div>`;
+      }
+    }
+
+    // Pay Bill Action
+    async function payBill(category, amount, remark) {
+      const today = new Date().toISOString().split('T')[0];
+      const item = { type: 'expense', amount: amount, category: category, date: today, description: `[Bill Pay] ${remark || ''}` };
+
+      if (supabaseClient) {
+        await supabaseClient.from('transactions').insert([item]);
+        fetchTransactions();
+      } else {
+        item.id = Date.now();
+        transactions.unshift(item);
+        localStorage.setItem('local_transactions', JSON.stringify(transactions));
+        renderApp();
+      }
+    }
+
+    // Render Budgets (Pos Kebutuhan)
+    function renderBudgets(totalIncome, expensePerCat) {
+      const grid = document.getElementById('budget-grid');
+      const alertContainer = document.getElementById('alert-container');
+      if (!grid) return;
+      grid.innerHTML = '';
+      alertContainer.innerHTML = '';
 
       let totalAllocated = 0;
+      let hasOverBudget = false;
+
       budgetTargets.forEach(b => {
         totalAllocated += b.target;
         const spent = expensePerCat[b.category] || 0;
         const remaining = b.target - spent;
         const isOver = remaining < 0;
 
-        budgetGrid.innerHTML += `
+        if (isOver) {
+          hasOverBudget = true;
+          alertContainer.innerHTML += `
+            <div class="p-4 bg-rose-50 border border-rose-200 rounded-2xl flex items-center gap-3 text-rose-800 shadow-sm">
+              <i class="fa-solid fa-triangle-exclamation text-rose-600 text-xl"></i>
+              <div>
+                <p class="font-bold text-sm">OVERBUDGET: Pos "${b.category}" Defisit ${formatRp(Math.abs(remaining))}!</p>
+                <p class="text-xs text-rose-600">Disarankan membatasi pengeluaran pada pos ini atau mengalihkan saldo dari pos lain.</p>
+              </div>
+            </div>`;
+        }
+
+        grid.innerHTML += `
           <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-col justify-between shadow-sm">
             <div>
               <div class="flex justify-between items-start mb-1">
                 <h4 class="font-bold text-slate-800 text-sm">${b.category}</h4>
-                ${currentRole === 'admin' ? `
-                <button onclick="deleteBudget('${b.category}')" class="text-slate-300 hover:text-rose-600 transition">
-                  <i class="fa-solid fa-trash text-xs"></i>
-                </button>` : ''}
+                <div class="flex items-center gap-1.5">
+                  <button onclick="editBudget('${b.category}')" class="admin-only text-slate-400 hover:text-indigo-600 text-xs flex items-center gap-1 bg-white border border-slate-200 px-2 py-0.5 rounded-lg shadow-xs font-medium">
+                    <i class="fa-solid fa-sliders"></i> Allocate
+                  </button>
+                  <button onclick="deleteBudget('${b.category}')" class="admin-only text-slate-300 hover:text-rose-600 text-xs"><i class="fa-solid fa-trash"></i></button>
+                </div>
               </div>
-              ${b.remark ? `<span class="text-xs bg-slate-200 text-slate-600 px-2 py-0.5 rounded font-mono">${b.remark}</span>` : ''}
+              ${b.remark ? `<span class="text-[11px] bg-slate-200 text-slate-600 px-2 py-0.5 rounded font-mono">${b.remark}</span>` : ''}
 
               <div class="mt-4 space-y-1">
                 <div class="flex justify-between text-xs text-slate-500">
                   <span>Terpakai: ${formatRp(spent)}</span>
-                  <span>Alokasi: ${formatRp(b.target)}</span>
+                  <span>Target: ${formatRp(b.target)}</span>
                 </div>
                 <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
                   <div class="${isOver ? 'bg-rose-600' : 'bg-indigo-600'} h-full transition-all" style="width: ${Math.min(100, Math.max(0, (spent / (b.target || 1)) * 100))}%"></div>
@@ -362,6 +682,146 @@
           </div>
         `;
       });
+
+      if (totalAllocated > totalIncome && totalIncome > 0) {
+        alertContainer.innerHTML = `
+          <div class="p-4 bg-amber-50 border border-amber-200 rounded-2xl flex items-center gap-3 text-amber-800 shadow-sm">
+            <i class="fa-solid fa-triangle-exclamation text-amber-600 text-xl"></i>
+            <div>
+              <p class="font-bold text-sm">Peringatan Defisit Alokasi Keuangan!</p>
+              <p class="text-xs text-amber-600">Total alokasi pos (${formatRp(totalAllocated)}) melebihi total pemasukan (${formatRp(totalIncome)}).</p>
+            </div>
+          </div>` + alertContainer.innerHTML;
+      }
+
+      if (alertContainer.children.length > 0) alertContainer.classList.remove('hidden');
+      else alertContainer.classList.add('hidden');
+    }
+
+    // Modals & Actions for Budget/Bill
+    function openBudgetModal() {
+      document.getElementById('budget-name').value = '';
+      document.getElementById('budget-target').value = '';
+      document.getElementById('budget-remark').value = '';
+      document.getElementById('budget-modal').classList.remove('hidden');
+    }
+    function closeBudgetModal() { document.getElementById('budget-modal').classList.add('hidden'); }
+
+    function editBudget(category) {
+      const item = budgetTargets.find(b => b.category === category);
+      if (!item) return;
+      document.getElementById('budget-name').value = item.category;
+      document.getElementById('budget-target').value = new Intl.NumberFormat('id-ID').format(item.target);
+      document.getElementById('budget-remark').value = item.remark || '';
+      document.getElementById('budget-modal').classList.remove('hidden');
+    }
+
+    function saveBudgetTarget(e) {
+      e.preventDefault();
+      const name = document.getElementById('budget-name').value.trim();
+      const target = parseCurrency(document.getElementById('budget-target').value);
+      const remark = document.getElementById('budget-remark').value.trim();
+
+      const idx = budgetTargets.findIndex(b => b.category.toLowerCase() === name.toLowerCase());
+      if (idx >= 0) {
+        budgetTargets[idx].target = target;
+        budgetTargets[idx].remark = remark;
+      } else {
+        budgetTargets.push({ category: name, target, remark });
+      }
+
+      localStorage.setItem('budget_targets', JSON.stringify(budgetTargets));
+      closeBudgetModal();
+      renderApp();
+    }
+
+    function deleteBudget(category) {
+      if (!confirm(`Hapus pos alokasi "${category}"?`)) return;
+      budgetTargets = budgetTargets.filter(b => b.category !== category);
+      localStorage.setItem('budget_targets', JSON.stringify(budgetTargets));
+      renderApp();
+    }
+
+    function openBillModal() {
+      document.getElementById('bill-name').value = '';
+      document.getElementById('bill-amount').value = '';
+      document.getElementById('bill-remark').value = '';
+      document.getElementById('bill-modal').classList.remove('hidden');
+    }
+    function closeBillModal() { document.getElementById('bill-modal').classList.add('hidden'); }
+
+    function editBill(category) {
+      const item = billItems.find(b => b.category === category);
+      if (!item) return;
+      document.getElementById('bill-name').value = item.category;
+      document.getElementById('bill-amount').value = new Intl.NumberFormat('id-ID').format(item.amount);
+      document.getElementById('bill-remark').value = item.remark || '';
+      document.getElementById('bill-modal').classList.remove('hidden');
+    }
+
+    function saveBillItem(e) {
+      e.preventDefault();
+      const name = document.getElementById('bill-name').value.trim();
+      const amount = parseCurrency(document.getElementById('bill-amount').value);
+      const remark = document.getElementById('bill-remark').value.trim();
+
+      const idx = billItems.findIndex(b => b.category.toLowerCase() === name.toLowerCase());
+      if (idx >= 0) {
+        billItems[idx].amount = amount;
+        billItems[idx].remark = remark;
+      } else {
+        billItems.push({ category: name, amount, remark });
+      }
+
+      localStorage.setItem('bill_items', JSON.stringify(billItems));
+      closeBillModal();
+      renderApp();
+    }
+
+    function deleteBill(category) {
+      if (!confirm(`Hapus tagihan "${category}"?`)) return;
+      billItems = billItems.filter(b => b.category !== category);
+      localStorage.setItem('bill_items', JSON.stringify(billItems));
+      renderApp();
+    }
+
+    // Transactions Handle
+    async function handleFormSubmit(e) {
+      e.preventDefault();
+      const amount = parseCurrency(document.getElementById('input-amount').value);
+      const category = document.getElementById('input-category').value;
+      const date = document.getElementById('input-date').value;
+      const remark = document.getElementById('input-remark').value;
+
+      if (!amount || amount <= 0) return alert('Nominal harus lebih dari 0');
+
+      const item = { type: currentType, amount, category, date, description: remark };
+
+      if (supabaseClient) {
+        const { error } = await supabaseClient.from('transactions').insert([item]);
+        if (error) alert('Gagal menyimpan ke Supabase: ' + error.message);
+        else fetchTransactions();
+      } else {
+        item.id = Date.now();
+        transactions.unshift(item);
+        localStorage.setItem('local_transactions', JSON.stringify(transactions));
+        renderApp();
+      }
+
+      document.getElementById('input-amount').value = '';
+      document.getElementById('input-remark').value = '';
+    }
+
+    async function deleteTransaction(id) {
+      if (!confirm('Hapus transaksi ini?')) return;
+      if (supabaseClient) {
+        await supabaseClient.from('transactions').delete().eq('id', id);
+        fetchTransactions();
+      } else {
+        transactions = transactions.filter(t => t.id !== id);
+        localStorage.setItem('local_transactions', JSON.stringify(transactions));
+        renderApp();
+      }
     }
 
     function renderTransactions() {
@@ -436,16 +896,17 @@
       const btnInc = document.getElementById('btn-type-income');
 
       if (type === 'expense') {
-        if (btnExp) btnExp.className = "py-2 text-sm font-medium rounded-lg bg-rose-600 text-white transition";
-        if (btnInc) btnInc.className = "py-2 text-sm font-medium rounded-lg text-slate-600 hover:text-slate-900 transition";
+        if (btnExp) btnExp.className = "py-2 text-xs font-semibold rounded-lg bg-rose-600 text-white transition";
+        if (btnInc) btnInc.className = "py-2 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition";
       } else {
-        if (btnInc) btnInc.className = "py-2 text-sm font-medium rounded-lg bg-emerald-600 text-white transition";
-        if (btnExp) btnExp.className = "py-2 text-sm font-medium rounded-lg text-slate-600 hover:text-slate-900 transition";
+        if (btnInc) btnInc.className = "py-2 text-xs font-semibold rounded-lg bg-emerald-600 text-white transition";
+        if (btnExp) btnExp.className = "py-2 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition";
       }
     }
 
-    // Initialize Supabase Client & Load Data
+    // Init App & Supabase Connection
     function initSupabase() {
+      document.getElementById('input-date').valueAsDate = new Date();
       try {
         if (window.supabase && SUPABASE_URL && SUPABASE_ANON_KEY) {
           supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -453,14 +914,12 @@
           return;
         }
       } catch (err) {
-        console.error('Failed to initialize Supabase client:', err);
+        console.error('Supabase Init error:', err);
       }
-
       transactions = JSON.parse(localStorage.getItem('local_transactions')) || [];
       renderApp();
     }
 
-    // Fetch Transactions from Supabase or Fallback to Local Storage
     async function fetchTransactions() {
       if (supabaseClient) {
         try {
@@ -475,14 +934,10 @@
             renderApp();
             return;
           }
-          if (error) {
-            console.error('Supabase fetch error:', error);
-          }
         } catch (err) {
-          console.error('Network error while fetching transactions:', err);
+          console.error('Fetch error:', err);
         }
       }
-
       transactions = JSON.parse(localStorage.getItem('local_transactions')) || [];
       renderApp();
     }
