@@ -8,9 +8,9 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Font Awesome Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <!-- Chart.js (via CDNJS) -->
+  <!-- Chart.js (via CDNJS agar stabil) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
-  <!-- Supabase JS SDK (via UNPKG) -->
+  <!-- Supabase JS SDK (via UNPKG agar stabil) -->
   <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
   <!-- Google Fonts -->
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -400,7 +400,7 @@
     function updateCategoryDropdown() {
       const select = document.getElementById('input-category');
       select.innerHTML = '';
-      budgetsTargets.forEach(b => {
+      budgetTargets.forEach(b => {
         const opt = document.createElement('option');
         opt.value = b.category;
         opt.textContent = b.category;
@@ -452,7 +452,7 @@
       alertContainer.innerHTML = '';
       let hasAlerts = false;
 
-      budgetsTargets.forEach(b => {
+      budgetTargets.forEach(b => {
         const spent = expensePerCat[b.category] || 0;
         const remaining = b.target - spent;
         const ratio = b.target > 0 ? (remaining / b.target) * 100 : 100;
@@ -601,15 +601,15 @@
       const target = parseCurrency(document.getElementById('budget-target').value);
       const remark = document.getElementById('budget-remark').value;
 
-      const idx = budgetsTargets.findIndex(b => b.category.toLowerCase() === name.toLowerCase());
+      const idx = budgetTargets.findIndex(b => b.category.toLowerCase() === name.toLowerCase());
       if (idx >= 0) {
-        budgetsTargets[idx].target = target;
-        budgetsTargets[idx].remark = remark;
+        budgetTargets[idx].target = target;
+        budgetTargets[idx].remark = remark;
       } else {
-        budgetsTargets.push({ category: name, target: target, remark: remark });
+        budgetTargets.push({ category: name, target: target, remark: remark });
       }
 
-      localStorage.setItem('budget_targets', JSON.stringify(budgetsTargets));
+      localStorage.setItem('budget_targets', JSON.stringify(budgetTargets));
       closeBudgetModal();
       renderApp();
     }
