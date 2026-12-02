@@ -17,7 +17,6 @@
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
 
-  <!-- Loading Overlay -->
   <div id="loading-overlay" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[100] flex items-center justify-center hidden">
     <div class="bg-white rounded-2xl px-6 py-4 shadow-xl flex items-center gap-3">
       <i class="fa-solid fa-spinner fa-spin text-indigo-600 text-xl"></i>
@@ -25,10 +24,8 @@
     </div>
   </div>
 
-  <!-- Toast Container -->
   <div id="toast-container" class="fixed top-4 right-4 z-[110] space-y-2"></div>
 
-  <!-- Header -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
       <div class="flex justify-between h-16 items-center">
@@ -47,7 +44,7 @@
             <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Supabase
           </span>
 
-          <button id="btn-manage-users" onclick="openUserMgmtModal()" class="admin-only px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-medium rounded-xl flex items-center gap-1.5 transition">
+          <button id="btn-manage-users" onclick="openUserMgmtModal()" class="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-medium rounded-xl flex items-center gap-1.5 transition">
             <i class="fa-solid fa-users-gear text-indigo-600"></i>
             <span class="hidden sm:inline">Kelola User</span>
           </button>
@@ -67,7 +64,6 @@
 
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
-    <!-- Summary -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
       <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
         <div>
@@ -105,7 +101,6 @@
 
     <div id="alert-container" class="space-y-3 hidden"></div>
 
-    <!-- Bill Grid -->
     <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-4">
       <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
@@ -114,14 +109,13 @@
           </h3>
           <p class="text-xs text-slate-400">Tekan <b>Pay</b> untuk membayar & mencatat pengeluaran otomatis.</p>
         </div>
-        <button onclick="openBillModal()" class="admin-only px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium rounded-xl flex items-center gap-2 transition shadow-sm">
+        <button onclick="openBillModal()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium rounded-xl flex items-center gap-2 transition shadow-sm">
           <i class="fa-solid fa-plus"></i> Tambah Tagihan
         </button>
       </div>
       <div id="bill-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
     </div>
 
-    <!-- Budget Grid -->
     <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-4">
       <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
@@ -130,14 +124,13 @@
           </h3>
           <p class="text-xs text-slate-400">Gunakan <b>Allocate</b> untuk menentukan nominal dana tiap pos.</p>
         </div>
-        <button onclick="openBudgetModal()" class="admin-only px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium rounded-xl flex items-center gap-2 transition shadow-sm">
+        <button onclick="openBudgetModal()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium rounded-xl flex items-center gap-2 transition shadow-sm">
           <i class="fa-solid fa-plus"></i> Buat Pos Kebutuhan
         </button>
       </div>
       <div id="budget-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
     </div>
 
-    <!-- Form + Chart -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
       <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 lg:col-span-1">
         <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
@@ -193,8 +186,7 @@
       </div>
     </div>
 
-    <!-- Riwayat -->
-    <div class="admin-only bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
       <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
           <i class="fa-solid fa-clock-rotate-left text-indigo-600"></i> Riwayat Transaksi
@@ -218,7 +210,6 @@
     </div>
   </main>
 
-  <!-- Modal Budget -->
   <div id="budget-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center hidden">
     <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 m-4 space-y-4">
       <div class="flex justify-between items-center">
@@ -244,7 +235,6 @@
     </div>
   </div>
 
-  <!-- Modal Bill -->
   <div id="bill-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center hidden">
     <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 m-4 space-y-4">
       <div class="flex justify-between items-center">
@@ -270,7 +260,6 @@
     </div>
   </div>
 
-  <!-- Modal Auth -->
   <div id="auth-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center hidden">
     <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 m-4 space-y-4">
       <div class="flex justify-between items-center">
@@ -294,7 +283,6 @@
     </div>
   </div>
 
-  <!-- Modal User Mgmt -->
   <div id="user-mgmt-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center hidden">
     <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 m-4 space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex justify-between items-center">
@@ -322,13 +310,14 @@
             <input type="password" id="new-user-pass" required placeholder="Password" class="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500">
           </div>
           <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Role</label>
+            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Label Role</label>
             <select id="new-user-role" class="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500">
-              <option value="family">Keluarga (Terbatas)</option>
-              <option value="admin">Admin (Full)</option>
+              <option value="admin">Admin</option>
+              <option value="family">Keluarga</option>
             </select>
           </div>
         </div>
+        <p class="text-[10px] text-slate-400">Catatan: saat ini semua user punya akses penuh (role hanya label).</p>
         <button type="submit" class="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg transition">+ Tambah User</button>
       </form>
 
@@ -483,16 +472,6 @@
       } catch (err) { c.innerHTML = `<div class="text-xs text-rose-500">Gagal memuat: ${err.message}</div>`; }
     }
 
-    // ============ ROLE UI ============
-    function applyRoleUI() {
-      document.getElementById('active-user-label').textContent = currentUser ? `${currentUser.name} (${currentUser.role.toUpperCase()})` : '-';
-      const isAdmin = currentUser?.role === 'admin';
-      document.querySelectorAll('.admin-only').forEach(el => el.classList.toggle('hidden', !isAdmin));
-      const btnInc = document.getElementById('btn-type-income');
-      if (!isAdmin) { selectType('expense'); btnInc.classList.add('hidden'); }
-      else btnInc.classList.remove('hidden');
-    }
-
     // ============ DATA LOAD ============
     async function loadAllData() {
       showLoading(true);
@@ -517,7 +496,7 @@
 
     // ============ RENDER ============
     function renderApp() {
-      applyRoleUI();
+      document.getElementById('active-user-label').textContent = currentUser ? `${currentUser.name} (${(currentUser.role || 'admin').toUpperCase()})` : '-';
       updateCategoryDropdown();
       let inc = 0, exp = 0, incCnt = 0, expCnt = 0;
       const expensePerCat = {};
@@ -569,8 +548,8 @@
               <div class="flex justify-between items-start mb-1">
                 <h4 class="font-bold text-slate-800 text-sm">${escapeHtml(b.category)}</h4>
                 <div class="flex items-center gap-1.5">
-                  <button onclick="editBill('${escapeHtml(b.category)}')" class="admin-only text-slate-400 hover:text-indigo-600 text-xs"><i class="fa-solid fa-pen"></i></button>
-                  <button onclick="deleteBill('${escapeHtml(b.category)}')" class="admin-only text-slate-300 hover:text-rose-600 text-xs"><i class="fa-solid fa-trash"></i></button>
+                  <button onclick="editBill('${escapeHtml(b.category)}')" class="text-slate-400 hover:text-indigo-600 text-xs"><i class="fa-solid fa-pen"></i></button>
+                  <button onclick="deleteBill('${escapeHtml(b.category)}')" class="text-slate-300 hover:text-rose-600 text-xs"><i class="fa-solid fa-trash"></i></button>
                 </div>
               </div>
               ${b.remark ? `<span class="text-[11px] bg-slate-200 text-slate-600 px-2 py-0.5 rounded font-mono">${escapeHtml(b.remark)}</span>` : ''}
@@ -615,10 +594,10 @@
               <div class="flex justify-between items-start mb-1">
                 <h4 class="font-bold text-slate-800 text-sm">${escapeHtml(b.category)}</h4>
                 <div class="flex items-center gap-1.5">
-                  <button onclick="editBudget('${escapeHtml(b.category)}')" class="admin-only text-slate-400 hover:text-indigo-600 text-xs flex items-center gap-1 bg-white border border-slate-200 px-2 py-0.5 rounded-lg shadow-sm font-medium">
+                  <button onclick="editBudget('${escapeHtml(b.category)}')" class="text-slate-400 hover:text-indigo-600 text-xs flex items-center gap-1 bg-white border border-slate-200 px-2 py-0.5 rounded-lg shadow-sm font-medium">
                     <i class="fa-solid fa-sliders"></i> Allocate
                   </button>
-                  <button onclick="deleteBudget('${escapeHtml(b.category)}')" class="admin-only text-slate-300 hover:text-rose-600 text-xs"><i class="fa-solid fa-trash"></i></button>
+                  <button onclick="deleteBudget('${escapeHtml(b.category)}')" class="text-slate-300 hover:text-rose-600 text-xs"><i class="fa-solid fa-trash"></i></button>
                 </div>
               </div>
               ${b.remark ? `<span class="text-[11px] bg-slate-200 text-slate-600 px-2 py-0.5 rounded font-mono">${escapeHtml(b.remark)}</span>` : ''}
@@ -672,9 +651,7 @@
             <td class="py-3 px-4 text-xs text-slate-400">${escapeHtml(t.description || '-')}</td>
             <td class="py-3 px-4 text-right font-bold text-xs ${isExp ? 'text-rose-600' : 'text-emerald-600'}">${isExp ? '-' : '+'}${formatRp(t.amount)}</td>
             <td class="py-3 px-4 text-center">
-              ${currentUser?.role === 'admin'
-                ? `<button onclick="deleteTransaction(${t.id})" class="text-slate-300 hover:text-rose-600 transition"><i class="fa-solid fa-trash text-xs"></i></button>`
-                : '-'}
+              <button onclick="deleteTransaction(${t.id})" class="text-slate-300 hover:text-rose-600 transition"><i class="fa-solid fa-trash text-xs"></i></button>
             </td>
           </tr>`;
       }).join('');
@@ -885,7 +862,6 @@
       document.getElementById('input-date').valueAsDate = new Date();
       try {
         supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-        // Test connection
         const { error } = await supabaseClient.from(TBL.users).select('id').limit(1);
         if (error) throw error;
         document.getElementById('db-status-badge').innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span> Supabase`;
@@ -896,7 +872,6 @@
         toast('Koneksi Supabase gagal: ' + err.message, 'error');
       }
 
-      // Seed default admin jika tabel kosong & login otomatis
       if (!currentUser) {
         try {
           const { data } = await supabaseClient.from(TBL.users).select('id').eq('id', 'admin').maybeSingle();
