@@ -52,6 +52,9 @@
         </div>
       </div>
       <div class="flex gap-2">
+        <button onclick="openApiKeyModal()" class="w-8 h-8 rounded-full bg-purple-100 flex items-center justify-center text-purple-600 active:scale-95 transition">
+          <i class="fa-solid fa-key text-xs"></i>
+        </button>
         <button onclick="openUserMgmtModal()" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 active:scale-95 transition">
           <i class="fa-solid fa-users-gear text-xs"></i>
         </button>
@@ -178,8 +181,7 @@
         <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
           <i class="fa-solid fa-pen-to-square text-indigo-600"></i> Catat Transaksi
         </h3>
-        <!-- Tombol AI Kamera -->
-        <button type="button" onclick="document.getElementById('receipt-input').click()" class="px-3 py-1.5 bg-purple-100 text-purple-700 text-xs font-bold rounded-lg flex items-center gap-1.5 active:scale-95 transition">
+        <button type="button" onclick="checkApiKeyBeforeScan()" class="px-3 py-1.5 bg-purple-100 text-purple-700 text-xs font-bold rounded-lg flex items-center gap-1.5 active:scale-95 transition">
           <i class="fa-solid fa-camera"></i> Scan Nota
         </button>
         <input type="file" id="receipt-input" accept="image/*" capture="environment" class="hidden" onchange="processReceipt(this)">
@@ -219,7 +221,6 @@
           </div>
         </div>
 
-        <!-- AI Loading Indicator -->
         <div id="ai-progress" class="hidden bg-purple-50 border border-purple-200 rounded-xl p-3 flex items-center gap-3">
           <i class="fa-solid fa-spinner fa-spin text-purple-600"></i>
           <p class="text-[11px] font-medium text-purple-800">Membaca struk belanja...</p>
@@ -232,7 +233,29 @@
     </div>
   </div>
 
-  <!-- 2. Bottom Sheet: Budget (Kebutuhan) -->
+  <!-- 2. Bottom Sheet: Pengaturan API Key -->
+  <div id="api-key-sheet" class="bottom-sheet fixed bottom-0 left-0 right-0 bg-white z-50 rounded-t-3xl shadow-2xl max-w-md mx-auto">
+    <div class="p-5 pb-8">
+      <div class="w-12 h-1.5 bg-slate-200 rounded-full mx-auto mb-5"></div>
+      <h3 class="text-lg font-bold text-slate-800 mb-2 flex items-center gap-2">
+        <i class="fa-solid fa-key text-purple-600"></i> Pengaturan API Key AI
+      </h3>
+      <p class="text-[10px] text-slate-500 mb-4 leading-relaxed">
+        Fitur scan nota menggunakan Google Gemini. API Key ini hanya disimpan di HP kamu (Local Storage), tidak diunggah ke server mana pun. Dapatkan API Key gratis di 
+        <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-indigo-600 font-bold underline">Google AI Studio</a>.
+      </p>
+      
+      <form onsubmit="saveApiKey(event)" class="space-y-4">
+        <div>
+          <label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Gemini API Key</label>
+          <input type="password" id="input-api-key" placeholder="AIzaSy..." class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <button type="submit" class="w-full py-3.5 bg-slate-800 text-white font-bold rounded-xl shadow-lg active:scale-95 transition">Simpan API Key</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 3. Bottom Sheet: Budget (Kebutuhan) -->
   <div id="budget-sheet" class="bottom-sheet fixed bottom-0 left-0 right-0 bg-white z-50 rounded-t-3xl shadow-2xl max-w-md mx-auto">
     <div class="p-5 pb-8">
       <div class="w-12 h-1.5 bg-slate-200 rounded-full mx-auto mb-5"></div>
@@ -256,7 +279,7 @@
     </div>
   </div>
 
-  <!-- 3. Bottom Sheet: Bill -->
+  <!-- 4. Bottom Sheet: Bill -->
   <div id="bill-sheet" class="bottom-sheet fixed bottom-0 left-0 right-0 bg-white z-50 rounded-t-3xl shadow-2xl max-w-md mx-auto">
     <div class="p-5 pb-8">
       <div class="w-12 h-1.5 bg-slate-200 rounded-full mx-auto mb-5"></div>
@@ -280,7 +303,7 @@
     </div>
   </div>
 
-  <!-- 4. Bottom Sheet: Auth -->
+  <!-- 5. Bottom Sheet: Auth -->
   <div id="auth-sheet" class="bottom-sheet fixed bottom-0 left-0 right-0 bg-white z-50 rounded-t-3xl shadow-2xl max-w-md mx-auto">
     <div class="p-5 pb-8">
       <div class="w-12 h-1.5 bg-slate-200 rounded-full mx-auto mb-5"></div>
@@ -300,7 +323,7 @@
     </div>
   </div>
 
-  <!-- 5. Bottom Sheet: User Mgmt -->
+  <!-- 6. Bottom Sheet: User Mgmt -->
   <div id="user-sheet" class="bottom-sheet fixed bottom-0 left-0 right-0 bg-white z-50 rounded-t-3xl shadow-2xl max-w-md mx-auto">
     <div class="p-5 pb-8 max-h-[85vh] overflow-y-auto">
       <div class="w-12 h-1.5 bg-slate-200 rounded-full mx-auto mb-5"></div>
@@ -331,10 +354,6 @@
     // ============ CONFIG ============
     const SUPABASE_URL = 'https://jbjzoynqzyfadhjqmnzu.supabase.co';
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpianpveW5xenlmYWRoanFtbnp1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU1NzUzNDMsImV4cCI6MjExMTE1MTM0M30.w9cWLkfE3m4rKxVX6Y-RVdEoJUJBoaHs98W7rkMBvpg';
-    
-    // ⚠️ GANTI DENGAN API KEY BARU DARI GOOGLE AI STUDIO ⚠️
-    const GEMINI_API_KEY = 'AQ.Ab8RN6J5FeR7BrRSsBwD1R-h75DQI_D9AAsTEWwujdubbGeq1w'; 
-
     const TBL = { users: 'users_fr', tx: 'transactions_fr', budget: 'budget_fr', bill: 'bill_fr' };
 
     // ============ STATE ============
@@ -411,7 +430,6 @@
       }, 300);
     }
 
-    // FITUR 1: Klik Card Kebutuhan -> Buka Transaksi
     function openTransactionModal(categoryName = null) {
       document.getElementById('transaction-form').reset();
       document.getElementById('input-date').valueAsDate = new Date();
@@ -422,23 +440,51 @@
       openSheet('tx-sheet');
     }
     
+    function openApiKeyModal() {
+      const savedKey = localStorage.getItem('fr_gemini_key') || '';
+      document.getElementById('input-api-key').value = savedKey;
+      openSheet('api-key-sheet');
+    }
+
+    function saveApiKey(e) {
+      e.preventDefault();
+      const key = document.getElementById('input-api-key').value.trim();
+      if (!key) {
+        localStorage.removeItem('fr_gemini_key');
+        toast('API Key dihapus', 'info');
+      } else {
+        localStorage.setItem('fr_gemini_key', key);
+        toast('API Key berhasil disimpan', 'success');
+      }
+      closeAllModals();
+    }
+
+    function checkApiKeyBeforeScan() {
+      const key = localStorage.getItem('fr_gemini_key');
+      if (!key) {
+        alert("Kamu belum memasukkan API Key Gemini.\n\nSilakan klik ikon Kunci (🔑) di pojok kanan atas untuk memasukkannya.");
+        openApiKeyModal();
+        return;
+      }
+      document.getElementById('receipt-input').click();
+    }
+
     function openBudgetModal() { document.getElementById('budget-original-name').value = ''; document.getElementById('budget-name').value = ''; document.getElementById('budget-target').value = ''; document.getElementById('budget-remark').value = ''; openSheet('budget-sheet'); }
     function openBillModal() { document.getElementById('bill-original-name').value = ''; document.getElementById('bill-name').value = ''; document.getElementById('bill-amount').value = ''; document.getElementById('bill-remark').value = ''; openSheet('bill-sheet'); }
     function openAuthModal() { openSheet('auth-sheet'); }
     function openUserMgmtModal() { renderUsersList(); openSheet('user-sheet'); }
 
-    // ============ AI SCANNER (FITUR 2) ============
-        // ============ AI SCANNER (FITUR 2) ============
+    // ============ AI SCANNER ============
     async function processReceipt(input) {
       if (!input.files || input.files.length === 0) return;
       const file = input.files[0];
+      const apiKey = localStorage.getItem('fr_gemini_key');
       
       const progress = document.getElementById('ai-progress');
       progress.classList.remove('hidden');
       progress.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-purple-600"></i><p class="text-[11px] font-medium text-purple-800">Memproses gambar...</p>`;
       
       try {
-        // 1. Kompres gambar agar tidak melebihi limit API (max 1MB)
         const compressedBase64 = await new Promise((resolve, reject) => {
           const reader = new FileReader();
           reader.readAsDataURL(file);
@@ -449,68 +495,65 @@
               const canvas = document.createElement('canvas');
               let width = img.width;
               let height = img.height;
-              // Resize jika terlalu besar (max 1024px)
               if (width > 1024) { height = Math.round((height * 1024) / width); width = 1024; }
               canvas.width = width; canvas.height = height;
               const ctx = canvas.getContext('2d');
               ctx.drawImage(img, 0, 0, width, height);
               resolve(canvas.toDataURL('image/jpeg', 0.8).split(',')[1]);
             };
-            img.onerror = reject;
+            img.onerror = () => reject(new Error("Gagal membaca file gambar"));
           };
-          reader.onerror = reject;
+          reader.onerror = () => reject(new Error("Gagal memuat file"));
         });
 
-        progress.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-purple-600"></i><p class="text-[11px] font-medium text-purple-800">AI sedang membaca nota (Mohon tunggu 5-10 detik)...</p>`;
+        progress.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-purple-600"></i><p class="text-[11px] font-medium text-purple-800">AI sedang membaca nota...</p>`;
 
-        // 2. Panggil Gemini
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`, {
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             contents: [{
               parts: [
-                { 
-                  text: `Anda adalah asisten keuangan. Ekstrak informasi dari struk belanja ini. 
-                  Perhatikan baik-baik tulisan tipis/thermal. 
-                  Cari TOTAL AKHIR yang harus dibayar (biasanya ada tulisan TL, Total, atau Grand Total).
-                  Kembalikan HANYA format JSON persis seperti ini, tanpa markdown, tanpa teks lain:
-                  {"total": 43500, "items": "- 1 PA GPRK 18.000\\n- 1 PAHA ATAS 14.500\\n- 1 PAHA BWH 11.000"}` 
-                },
+                { text: "Baca struk ini. Kembalikan HANYA format JSON: {\"total\": 68000, \"items\": \"- 1 Americano 20.000\\n- 1 Cuci Complit 50.000\"}" },
                 { inlineData: { mimeType: "image/jpeg", data: compressedBase64 } }
               ]
-            }],
-            generationConfig: { temperature: 0.1 } // Biar AI tidak berhalusinasi
+            }]
           })
         });
         
-        const data = await response.json();
-        if (data.error) throw new Error(data.error.message);
+        if (!response.ok) {
+          const errData = await response.json();
+          throw new Error("API Error: " + (errData.error?.message || response.statusText));
+        }
         
+        const data = await response.json();
+        
+        if (!data.candidates || !data.candidates[0] || !data.candidates[0].content) {
+          throw new Error("AI tidak mengembalikan jawaban. Pastikan API Key valid.");
+        }
+
         let textResponse = data.candidates[0].content.parts[0].text;
-        // Bersihkan format markdown jika AI bandel mengembalikan ```json
         textResponse = textResponse.replace(/```json/gi, '').replace(/```/g, '').trim();
         
         try {
           const result = JSON.parse(textResponse);
           document.getElementById('input-amount').value = new Intl.NumberFormat('id-ID').format(result.total);
           document.getElementById('input-remark').value = result.items;
-          toast('Nota berhasil dibaca AI!', 'success');
+          toast('Nota berhasil dibaca!', 'success');
         } catch (parseError) {
-          console.error("Gagal Parse JSON:", textResponse);
-          throw new Error("Format struk terlalu buram atau tidak dikenali.");
+          alert("AI membalas, tapi formatnya bukan JSON:\n\n" + textResponse);
+          throw new Error("Format struk tidak dikenali.");
         }
 
       } catch (err) {
         console.error(err);
-        toast('Gagal membaca nota: ' + err.message, 'error');
+        alert("❌ GAGAL SCAN NOTA:\n\n" + err.message + "\n\nPenyebab Umum:\n1. API Key salah/belum aktif.\n2. Kuota API Key habis.\n3. Internet terblokir.");
       } finally {
         progress.classList.add('hidden');
-        progress.innerHTML = `<i class="fa-solid fa-spinner fa-spin text-purple-600"></i><p class="text-[11px] font-medium text-purple-800">Membaca struk belanja...</p>`;
-        input.value = ''; // Reset input file
+        input.value = ''; 
       }
     }
-    
+
     // ============ AUTH & USER ============
     async function handleUserLogin(e) {
       e.preventDefault();
@@ -689,7 +732,6 @@
 
         if (isOver) hasAlert = true;
         
-        // Card di-wrap dengan onclick="openTransactionModal(...)" -> Fitur 1
         grid.innerHTML += `
           <div onclick="openTransactionModal('${escapeHtml(b.category)}')" class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm relative overflow-hidden active:scale-95 transition cursor-pointer hover:border-indigo-300">
             <div class="flex justify-between items-start mb-2">
