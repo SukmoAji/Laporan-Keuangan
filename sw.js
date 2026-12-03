@@ -1,4 +1,4 @@
-const CACHE_NAME = 'finreport-v2'; // Naikkan versi jika ada update
+const CACHE_NAME = 'finreport-v4'; // Naikkan versi jika ada update
 const ASSETS = [
   './',
   './index.html',
