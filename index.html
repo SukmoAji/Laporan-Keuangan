@@ -2,13 +2,16 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Viewport khusus Mobile & PWA -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Finance Report</title>
   
   <!-- PWA & Manifest -->
   <link rel="manifest" href="manifest.json">
-  <meta name="theme-color" content="#4f46e5">
+  <meta name="theme-color" content="#f8fafc">
   <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
@@ -22,324 +25,327 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   
   <style>
-    body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
-    .toast-enter { animation: slideIn .3s ease-out; }
-    @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    body { 
+      font-family: 'Inter', sans-serif; 
+      -webkit-tap-highlight-color: transparent;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    /* Sembunyikan scrollbar */
+    ::-webkit-scrollbar { display: none; }
+    body { -ms-overflow-style: none; scrollbar-width: none; }
+    
+    /* Animasi Bottom Sheet */
+    .bottom-sheet { transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); transform: translateY(100%); }
+    .bottom-sheet.open { transform: translateY(0); }
+    .backdrop { transition: opacity 0.3s ease; }
+    
+    /* Animasi masuk konten */
+    .tab-content { animation: fadeIn 0.3s ease-in-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+<body class="bg-slate-100 text-slate-800 flex justify-center h-[100dvh] overflow-hidden">
 
-  <div id="loading-overlay" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[100] flex items-center justify-center hidden">
-    <div class="bg-white rounded-2xl px-6 py-4 shadow-xl flex items-center gap-3">
-      <i class="fa-solid fa-spinner fa-spin text-indigo-600 text-xl"></i>
-      <span class="text-sm font-semibold text-slate-700">Memuat data...</span>
+  <!-- Loading Overlay -->
+  <div id="loading-overlay" class="fixed inset-0 bg-slate-900/20 backdrop-blur-sm z-[100] flex items-center justify-center hidden">
+    <div class="bg-white rounded-2xl px-5 py-3 shadow-xl flex items-center gap-3">
+      <i class="fa-solid fa-spinner fa-spin text-indigo-600 text-lg"></i>
+      <span class="text-sm font-semibold text-slate-700">Memuat...</span>
     </div>
   </div>
 
-  <div id="toast-container" class="fixed top-4 right-4 z-[110] space-y-2"></div>
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[110] space-y-2 w-[90%] max-w-sm"></div>
 
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex justify-between h-16 items-center">
-        <div class="flex items-center gap-3">
-          <div class="bg-indigo-600 text-white p-2.5 rounded-xl shadow-md">
-            <i class="fa-solid fa-chart-line text-xl"></i>
-          </div>
-          <div>
-            <h1 class="text-xl font-bold bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">Finance Report</h1>
-            <p class="text-xs text-slate-400">Atur Keuangan & Pos Kebutuhan</p>
-          </div>
+  <!-- APP WRAPPER (max-w-md agar seperti di HP saat buka di PC) -->
+  <div class="w-full max-w-md bg-slate-50 relative flex flex-col h-full shadow-2xl overflow-hidden">
+    
+    <!-- HEADER (Sticky) -->
+    <header class="bg-white px-5 py-4 border-b border-slate-200 flex justify-between items-center z-20 shrink-0">
+      <div class="flex items-center gap-2.5">
+        <div class="bg-indigo-600 text-white p-2 rounded-xl shadow-sm">
+          <i class="fa-solid fa-chart-line text-lg"></i>
         </div>
-
-        <div class="flex items-center gap-2">
-          <span id="db-status-badge" class="px-3 py-1 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-700 flex items-center gap-1.5">
-            <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Supabase
-          </span>
-
-          <button id="btn-manage-users" onclick="openUserMgmtModal()" class="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-medium rounded-xl flex items-center gap-1.5 transition">
-            <i class="fa-solid fa-users-gear text-indigo-600"></i>
-            <span class="hidden sm:inline">Kelola User</span>
-          </button>
-
-          <span class="px-3 py-1 text-xs font-semibold rounded-full bg-indigo-100 text-indigo-700 flex items-center gap-1.5">
-            <i class="fa-solid fa-user-circle"></i> <span id="active-user-label">-</span>
-          </span>
-
-          <button onclick="openAuthModal()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium rounded-xl flex items-center gap-1.5 transition">
-            <i class="fa-solid fa-right-to-bracket text-indigo-600"></i>
-            <span class="hidden sm:inline">Ganti User</span>
-          </button>
+        <div>
+          <h1 class="text-base font-bold bg-gradient-to-r from-indigo-600 to-violet-600 bg-clip-text text-transparent">Finance Report</h1>
+          <p id="header-subtitle" class="text-[10px] text-slate-400">Dashboard</p>
         </div>
       </div>
-    </div>
-  </header>
-
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-      <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
-        <div>
-          <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Total Saldo Bersih</p>
-          <h2 id="total-balance" class="text-2xl font-bold text-slate-900 mt-1">Rp 0</h2>
-          <p class="text-xs text-slate-400 mt-1">Pemasukan - Pengeluaran</p>
-        </div>
-        <div class="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-xl flex items-center justify-center text-xl">
-          <i class="fa-solid fa-scale-balanced"></i>
-        </div>
-      </div>
-
-      <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
-        <div>
-          <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Total Pemasukan</p>
-          <h2 id="total-income" class="text-2xl font-bold text-emerald-600 mt-1">Rp 0</h2>
-          <p class="text-xs text-slate-400 mt-1"><span id="income-count">0</span> Transaksi</p>
-        </div>
-        <div class="w-12 h-12 bg-emerald-50 text-emerald-600 rounded-xl flex items-center justify-center text-xl">
-          <i class="fa-solid fa-arrow-trend-up"></i>
-        </div>
-      </div>
-
-      <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
-        <div>
-          <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Total Pengeluaran</p>
-          <h2 id="total-expense" class="text-2xl font-bold text-rose-600 mt-1">Rp 0</h2>
-          <p class="text-xs text-slate-400 mt-1"><span id="expense-count">0</span> Transaksi</p>
-        </div>
-        <div class="w-12 h-12 bg-rose-50 text-rose-600 rounded-xl flex items-center justify-center text-xl">
-          <i class="fa-solid fa-arrow-trend-down"></i>
-        </div>
-      </div>
-    </div>
-
-    <div id="alert-container" class="space-y-3 hidden"></div>
-
-    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-4">
-      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
-            <i class="fa-solid fa-file-invoice-dollar text-indigo-600"></i> Grup Tagihan Rutin (Bill Pay)
-          </h3>
-          <p class="text-xs text-slate-400">Tekan <b>Pay</b> untuk membayar & mencatat pengeluaran otomatis.</p>
-        </div>
-        <button onclick="openBillModal()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium rounded-xl flex items-center gap-2 transition shadow-sm">
-          <i class="fa-solid fa-plus"></i> Tambah Tagihan
+      <div class="flex gap-2">
+        <button onclick="openUserMgmtModal()" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 active:scale-95 transition">
+          <i class="fa-solid fa-users-gear text-xs"></i>
+        </button>
+        <button onclick="openAuthModal()" class="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600 active:scale-95 transition">
+          <i class="fa-solid fa-user text-xs"></i>
         </button>
       </div>
-      <div id="bill-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-    </div>
+    </header>
 
-    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-4">
-      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
-            <i class="fa-solid fa-list-check text-indigo-600"></i> Alokasi Pos Kebutuhan
-          </h3>
-          <p class="text-xs text-slate-400">Gunakan <b>Allocate</b> untuk menentukan nominal dana tiap pos.</p>
+    <!-- MAIN SCROLL AREA -->
+    <main id="main-scroll" class="flex-1 overflow-y-auto pb-24 relative">
+      
+      <!-- TAB 1: BERANDA -->
+      <div id="tab-home" class="tab-content p-4 space-y-4">
+        <!-- Kartu Saldo -->
+        <div class="bg-gradient-to-br from-indigo-600 to-violet-600 p-5 rounded-3xl text-white shadow-lg shadow-indigo-200 relative overflow-hidden">
+          <i class="fa-solid fa-wallet absolute -right-4 -bottom-4 text-7xl text-white/10"></i>
+          <p class="text-xs font-medium text-indigo-100 uppercase tracking-wider">Total Saldo Bersih</p>
+          <h2 id="total-balance" class="text-3xl font-bold mt-1">Rp 0</h2>
+          <div class="flex gap-4 mt-4 pt-3 border-t border-white/20">
+            <div class="flex-1">
+              <p class="text-[10px] text-indigo-100 flex items-center gap-1"><i class="fa-solid fa-arrow-down text-emerald-300"></i> Pemasukan</p>
+              <p id="total-income" class="text-sm font-bold mt-0.5">Rp 0</p>
+            </div>
+            <div class="flex-1 border-l border-white/20 pl-4">
+              <p class="text-[10px] text-indigo-100 flex items-center gap-1"><i class="fa-solid fa-arrow-up text-rose-300"></i> Pengeluaran</p>
+              <p id="total-expense" class="text-sm font-bold mt-0.5">Rp 0</p>
+            </div>
+          </div>
         </div>
-        <button onclick="openBudgetModal()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium rounded-xl flex items-center gap-2 transition shadow-sm">
-          <i class="fa-solid fa-plus"></i> Buat Pos Kebutuhan
+
+        <!-- Peringatan Defisit -->
+        <div id="alert-container" class="space-y-2 hidden"></div>
+
+        <!-- Chart -->
+        <div class="bg-white rounded-3xl p-5 border border-slate-100 shadow-sm">
+          <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2 mb-3">
+            <i class="fa-solid fa-chart-pie text-indigo-600"></i> Visualisasi Pengeluaran
+          </h3>
+          <div class="relative w-full h-56 flex justify-center items-center">
+            <canvas id="expenseChart"></canvas>
+          </div>
+        </div>
+        
+        <!-- Info User -->
+        <div class="bg-white rounded-3xl p-4 border border-slate-100 shadow-sm flex items-center justify-between">
+          <div>
+            <p class="text-[10px] text-slate-400">Login sebagai</p>
+            <p id="active-user-label" class="text-sm font-bold text-slate-800">-</p>
+          </div>
+          <span id="db-status-badge" class="px-3 py-1 text-[10px] font-semibold rounded-full bg-emerald-100 text-emerald-700 flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Online
+          </span>
+        </div>
+      </div>
+
+      <!-- TAB 2: TAGIHAN -->
+      <div id="tab-bills" class="tab-content p-4 space-y-3 hidden">
+        <div class="flex justify-between items-center mb-2">
+          <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+            <i class="fa-solid fa-file-invoice-dollar text-indigo-600"></i> Tagihan Rutin
+          </h3>
+        </div>
+        <div id="bill-grid" class="space-y-3"></div>
+      </div>
+
+      <!-- TAB 3: POS KEBUTUHAN -->
+      <div id="tab-budgets" class="tab-content p-4 space-y-3 hidden">
+        <div class="flex justify-between items-center mb-2">
+          <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+            <i class="fa-solid fa-list-check text-indigo-600"></i> Pos Kebutuhan
+          </h3>
+        </div>
+        <div id="budget-grid" class="space-y-3"></div>
+      </div>
+
+      <!-- TAB 4: RIWAYAT -->
+      <div id="tab-history" class="tab-content p-4 space-y-3 hidden">
+        <div class="mb-2">
+          <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2 mb-3">
+            <i class="fa-solid fa-clock-rotate-left text-indigo-600"></i> Riwayat Transaksi
+          </h3>
+          <input type="text" id="search-input" oninput="renderTransactions()" placeholder="Cari transaksi..." class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-sm">
+        </div>
+        <div id="transaction-rows" class="space-y-2"></div>
+      </div>
+
+    </main>
+
+    <!-- BOTTOM NAVIGATION & FAB -->
+    <div class="absolute bottom-0 w-full z-30">
+      <!-- FAB (+ Transaksi) -->
+      <div class="absolute -top-6 left-1/2 -translate-x-1/2">
+        <button onclick="openTransactionModal()" class="w-14 h-14 bg-indigo-600 rounded-full shadow-lg shadow-indigo-300 flex items-center justify-center text-white text-xl active:scale-90 transition border-4 border-slate-50">
+          <i class="fa-solid fa-plus"></i>
         </button>
       </div>
-      <div id="budget-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+
+      <!-- Nav Bar -->
+      <nav class="bg-white border-t border-slate-200 px-6 pt-3 pb-6 flex justify-between items-center shadow-[0_-4px_6px_-1px_rgb(0,0,0,0.05)]">
+        <button onclick="switchTab('home')" class="nav-btn flex flex-col items-center gap-1 text-indigo-600 w-12" data-tab="home">
+          <i class="fa-solid fa-house text-lg"></i>
+          <span class="text-[9px] font-medium">Beranda</span>
+        </button>
+        <button onclick="switchTab('bills')" class="nav-btn flex flex-col items-center gap-1 text-slate-400 hover:text-slate-600 w-12" data-tab="bills">
+          <i class="fa-solid fa-file-invoice text-lg"></i>
+          <span class="text-[9px] font-medium">Tagihan</span>
+        </button>
+        <div class="w-12"></div> <!-- Spacer untuk FAB -->
+        <button onclick="switchTab('budgets')" class="nav-btn flex flex-col items-center gap-1 text-slate-400 hover:text-slate-600 w-12" data-tab="budgets">
+          <i class="fa-solid fa-wallet text-lg"></i>
+          <span class="text-[9px] font-medium">Pos</span>
+        </button>
+        <button onclick="switchTab('history')" class="nav-btn flex flex-col items-center gap-1 text-slate-400 hover:text-slate-600 w-12" data-tab="history">
+          <i class="fa-solid fa-clock-rotate-left text-lg"></i>
+          <span class="text-[9px] font-medium">Riwayat</span>
+        </button>
+      </nav>
     </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 lg:col-span-1">
-        <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
-          <i class="fa-solid fa-pen-to-square text-indigo-600"></i> Catat Transaksi
-        </h3>
-        <form id="transaction-form" onsubmit="handleFormSubmit(event)" class="space-y-4">
-          <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl">
-            <button type="button" id="btn-type-expense" onclick="selectType('expense')" class="py-2 text-xs font-semibold rounded-lg bg-rose-600 text-white transition">
-              <i class="fa-solid fa-minus-circle mr-1"></i> Pengeluaran
-            </button>
-            <button type="button" id="btn-type-income" onclick="selectType('income')" class="py-2 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition">
-              <i class="fa-solid fa-plus-circle mr-1"></i> Pemasukan
-            </button>
-          </div>
+  </div>
 
-          <div>
-            <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Nominal (Rp)</label>
-            <div class="relative">
-              <span class="absolute left-3 top-2.5 text-slate-400 font-medium">Rp</span>
-              <input type="text" id="input-amount" required placeholder="0" oninput="formatCurrencyInput(this)" class="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold text-slate-800 text-lg">
-            </div>
-          </div>
+  <!-- ========================================== -->
+  <!-- MODALS / BOTTOM SHEETS                     -->
+  <!-- ========================================== -->
 
-          <div>
-            <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Pos / Kategori</label>
-            <select id="input-category" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-700 text-sm"></select>
-          </div>
+  <!-- Overlay Backdrop -->
+  <div id="modal-backdrop" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 hidden opacity-0 transition-opacity" onclick="closeAllModals()"></div>
 
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Tanggal</label>
-              <input type="date" id="input-date" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-700 text-xs">
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Catatan / Ket.</label>
-              <input type="text" id="input-remark" placeholder="misal: Cash, Istri" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 text-slate-700 text-xs">
-            </div>
-          </div>
-
-          <button type="submit" class="w-full py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-md transition flex items-center justify-center gap-2 text-sm">
-            <i class="fa-solid fa-floppy-disk"></i> Simpan Transaksi
+  <!-- 1. Bottom Sheet: Transaksi -->
+  <div id="tx-sheet" class="bottom-sheet fixed bottom-0 left-0 right-0 bg-white z-50 rounded-t-3xl shadow-2xl max-w-md mx-auto">
+    <div class="p-5 pb-8 max-h-[90vh] overflow-y-auto">
+      <div class="w-12 h-1.5 bg-slate-200 rounded-full mx-auto mb-5"></div>
+      <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+        <i class="fa-solid fa-pen-to-square text-indigo-600"></i> Catat Transaksi
+      </h3>
+      
+      <form id="transaction-form" onsubmit="handleFormSubmit(event)" class="space-y-4">
+        <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl">
+          <button type="button" id="btn-type-expense" onclick="selectType('expense')" class="py-2.5 text-xs font-bold rounded-lg bg-rose-600 text-white transition">
+            Pengeluaran
           </button>
-        </form>
-      </div>
-
-      <div class="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 lg:col-span-2 flex flex-col justify-between">
-        <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2 mb-4">
-          <i class="fa-solid fa-chart-pie text-indigo-600"></i> Visualisasi Pengeluaran
-        </h3>
-        <div class="relative w-full h-64 flex justify-center items-center">
-          <canvas id="expenseChart"></canvas>
+          <button type="button" id="btn-type-income" onclick="selectType('income')" class="py-2.5 text-xs font-bold rounded-lg text-slate-500 transition">
+            Pemasukan
+          </button>
         </div>
-      </div>
-    </div>
 
-    <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
-      <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
-          <i class="fa-solid fa-clock-rotate-left text-indigo-600"></i> Riwayat Transaksi
-        </h3>
-        <input type="text" id="search-input" oninput="renderTransactions()" placeholder="Cari transaksi..." class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs w-full sm:w-48 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-      </div>
-      <div class="overflow-x-auto">
-        <table class="w-full text-left text-sm text-slate-600">
-          <thead class="bg-slate-50 text-slate-400 uppercase text-[11px] font-semibold tracking-wider">
-            <tr>
-              <th class="py-3 px-4">Tanggal</th>
-              <th class="py-3 px-4">Pos / Kategori</th>
-              <th class="py-3 px-4">Remark</th>
-              <th class="py-3 px-4 text-right">Nominal</th>
-              <th class="py-3 px-4 text-center">Aksi</th>
-            </tr>
-          </thead>
-          <tbody id="transaction-rows" class="divide-y divide-slate-100"></tbody>
-        </table>
-      </div>
-    </div>
-  </main>
+        <div>
+          <label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Nominal (Rp)</label>
+          <div class="relative">
+            <span class="absolute left-4 top-3 text-slate-400 font-bold">Rp</span>
+            <input type="text" id="input-amount" required placeholder="0" oninput="formatCurrencyInput(this)" class="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 font-bold text-slate-800 text-xl">
+          </div>
+        </div>
 
-  <div id="budget-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center hidden">
-    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 m-4 space-y-4">
-      <div class="flex justify-between items-center">
-        <h3 class="text-lg font-bold text-slate-800">Atur Target Pos Kebutuhan</h3>
-        <button onclick="closeBudgetModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
-      </div>
-      <form onsubmit="saveBudgetTarget(event)" class="space-y-3">
+        <div>
+          <label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Pos / Kategori</label>
+          <select id="input-category" required class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Tanggal</label>
+            <input type="date" id="input-date" required class="w-full px-3 py-3 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          </div>
+          <div>
+            <label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Catatan</label>
+            <input type="text" id="input-remark" placeholder="misal: Cash" class="w-full px-3 py-3 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          </div>
+        </div>
+
+        <button type="submit" class="w-full py-3.5 bg-indigo-600 text-white font-bold rounded-xl shadow-lg active:scale-95 transition flex items-center justify-center gap-2">
+          <i class="fa-solid fa-check"></i> Simpan Transaksi
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. Bottom Sheet: Budget -->
+  <div id="budget-sheet" class="bottom-sheet fixed bottom-0 left-0 right-0 bg-white z-50 rounded-t-3xl shadow-2xl max-w-md mx-auto">
+    <div class="p-5 pb-8">
+      <div class="w-12 h-1.5 bg-slate-200 rounded-full mx-auto mb-5"></div>
+      <h3 class="text-lg font-bold text-slate-800 mb-4">Atur Pos Kebutuhan</h3>
+      <form onsubmit="saveBudgetTarget(event)" class="space-y-4">
         <input type="hidden" id="budget-original-name">
         <div>
-          <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Nama Pos Kebutuhan</label>
-          <input type="text" id="budget-name" required placeholder="Contoh: Anak" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Nama Pos</label>
+          <input type="text" id="budget-name" required placeholder="Contoh: Belanja Dapur" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500">
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Target Anggaran (Rp)</label>
-          <input type="text" id="budget-target" required placeholder="0" oninput="formatCurrencyInput(this)" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Target Anggaran</label>
+          <input type="text" id="budget-target" required placeholder="0" oninput="formatCurrencyInput(this)" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold focus:ring-2 focus:ring-indigo-500">
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Remark</label>
-          <input type="text" id="budget-remark" placeholder="Contoh: cash, istri" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Catatan</label>
+          <input type="text" id="budget-remark" placeholder="misal: cash, istri" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500">
         </div>
-        <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs rounded-xl transition">Simpan Pos Kebutuhan</button>
+        <button type="submit" class="w-full py-3.5 bg-indigo-600 text-white font-bold rounded-xl shadow-lg active:scale-95 transition">Simpan Pos</button>
       </form>
     </div>
   </div>
 
-  <div id="bill-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center hidden">
-    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 m-4 space-y-4">
-      <div class="flex justify-between items-center">
-        <h3 class="text-lg font-bold text-slate-800">Atur Tagihan Rutin</h3>
-        <button onclick="closeBillModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
-      </div>
-      <form onsubmit="saveBillItem(event)" class="space-y-3">
+  <!-- 3. Bottom Sheet: Bill -->
+  <div id="bill-sheet" class="bottom-sheet fixed bottom-0 left-0 right-0 bg-white z-50 rounded-t-3xl shadow-2xl max-w-md mx-auto">
+    <div class="p-5 pb-8">
+      <div class="w-12 h-1.5 bg-slate-200 rounded-full mx-auto mb-5"></div>
+      <h3 class="text-lg font-bold text-slate-800 mb-4">Atur Tagihan Rutin</h3>
+      <form onsubmit="saveBillItem(event)" class="space-y-4">
         <input type="hidden" id="bill-original-name">
         <div>
-          <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Nama Tagihan</label>
-          <input type="text" id="bill-name" required placeholder="Contoh: Tagihan WiFi" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Nama Tagihan</label>
+          <input type="text" id="bill-name" required placeholder="Contoh: Listrik" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500">
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Nominal Tagihan (Rp)</label>
-          <input type="text" id="bill-amount" required placeholder="0" oninput="formatCurrencyInput(this)" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Nominal Tagihan</label>
+          <input type="text" id="bill-amount" required placeholder="0" oninput="formatCurrencyInput(this)" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold focus:ring-2 focus:ring-indigo-500">
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Remark Payment</label>
-          <input type="text" id="bill-remark" placeholder="Contoh: BCA / Autodebet" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Metode Bayar</label>
+          <input type="text" id="bill-remark" placeholder="misal: BCA / Autodebet" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500">
         </div>
-        <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-xs rounded-xl transition">Simpan Tagihan</button>
+        <button type="submit" class="w-full py-3.5 bg-indigo-600 text-white font-bold rounded-xl shadow-lg active:scale-95 transition">Simpan Tagihan</button>
       </form>
     </div>
   </div>
 
-  <div id="auth-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center hidden">
-    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 m-4 space-y-4">
-      <div class="flex justify-between items-center">
-        <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
-          <i class="fa-solid fa-right-to-bracket text-indigo-600"></i> Switch / Login User
-        </h3>
-        <button onclick="closeAuthModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
-      </div>
-      <form onsubmit="handleUserLogin(event)" class="space-y-3">
+  <!-- 4. Bottom Sheet: Auth -->
+  <div id="auth-sheet" class="bottom-sheet fixed bottom-0 left-0 right-0 bg-white z-50 rounded-t-3xl shadow-2xl max-w-md mx-auto">
+    <div class="p-5 pb-8">
+      <div class="w-12 h-1.5 bg-slate-200 rounded-full mx-auto mb-5"></div>
+      <h3 class="text-lg font-bold text-slate-800 mb-4">Ganti User</h3>
+      <form onsubmit="handleUserLogin(event)" class="space-y-4">
         <div>
-          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">ID Login</label>
-          <input type="text" id="login-id" required placeholder="misal: admin / anak" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">ID Login</label>
+          <input type="text" id="login-id" required placeholder="admin" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500">
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Password</label>
-          <input type="password" id="login-password" required placeholder="Password" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Password</label>
+          <input type="password" id="login-password" required placeholder="••••••" class="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500">
         </div>
-        <p id="auth-error-msg" class="text-xs text-rose-600 font-medium hidden"></p>
-        <button type="submit" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl transition shadow-sm">Masuk</button>
+        <p id="auth-error-msg" class="text-xs text-rose-600 font-bold text-center hidden">Password salah!</p>
+        <button type="submit" class="w-full py-3.5 bg-indigo-600 text-white font-bold rounded-xl shadow-lg active:scale-95 transition">Masuk</button>
       </form>
     </div>
   </div>
 
-  <div id="user-mgmt-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center hidden">
-    <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 m-4 space-y-4 max-h-[90vh] overflow-y-auto">
-      <div class="flex justify-between items-center">
-        <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
-          <i class="fa-solid fa-users-gear text-indigo-600"></i> Kelola User Keluarga
-        </h3>
-        <button onclick="closeUserMgmtModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark text-lg"></i></button>
-      </div>
-
-      <form onsubmit="handleAddUser(event)" class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
-        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-600">Tambah User Baru</h4>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">ID Login</label>
-            <input type="text" id="new-user-id" required placeholder="misal: anak01" class="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500">
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Nama Pengguna</label>
-            <input type="text" id="new-user-name" required placeholder="misal: Budi" class="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500">
-          </div>
+  <!-- 5. Bottom Sheet: User Mgmt -->
+  <div id="user-sheet" class="bottom-sheet fixed bottom-0 left-0 right-0 bg-white z-50 rounded-t-3xl shadow-2xl max-w-md mx-auto">
+    <div class="p-5 pb-8 max-h-[85vh] overflow-y-auto">
+      <div class="w-12 h-1.5 bg-slate-200 rounded-full mx-auto mb-5"></div>
+      <h3 class="text-lg font-bold text-slate-800 mb-4">Kelola User</h3>
+      
+      <form onsubmit="handleAddUser(event)" class="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3 mb-6">
+        <h4 class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Tambah User</h4>
+        <div class="grid grid-cols-2 gap-2">
+          <input type="text" id="new-user-id" required placeholder="ID (misal: budi)" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-indigo-500">
+          <input type="text" id="new-user-name" required placeholder="Nama Lengkap" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-indigo-500">
         </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Password</label>
-            <input type="password" id="new-user-pass" required placeholder="Password" class="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500">
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Label Role</label>
-            <select id="new-user-role" class="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500">
-              <option value="admin">Admin</option>
-              <option value="family">Keluarga</option>
-            </select>
-          </div>
+        <div class="grid grid-cols-2 gap-2">
+          <input type="password" id="new-user-pass" required placeholder="Password" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-indigo-500">
+          <select id="new-user-role" class="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-xs focus:ring-2 focus:ring-indigo-500">
+            <option value="admin">Admin</option>
+            <option value="family">Keluarga</option>
+          </select>
         </div>
-        <p class="text-[10px] text-slate-400">Catatan: saat ini semua user punya akses penuh (role hanya label).</p>
-        <button type="submit" class="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold rounded-lg transition">+ Tambah User</button>
+        <button type="submit" class="w-full py-2.5 bg-slate-800 text-white text-xs font-bold rounded-xl active:scale-95 transition">+ Tambah</button>
       </form>
 
-      <div>
-        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">Daftar User Terdaftar</h4>
-        <div id="registered-users-list" class="space-y-2"></div>
-      </div>
+      <h4 class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">User Terdaftar</h4>
+      <div id="registered-users-list" class="space-y-2"></div>
     </div>
   </div>
 
+  <!-- JAVASCRIPT LOGIC -->
   <script>
     // ============ CONFIG ============
     const SUPABASE_URL = 'https://jbjzoynqzyfadhjqmnzu.supabase.co';
@@ -350,9 +356,7 @@
     let supabaseClient = null;
     let currentUser = JSON.parse(localStorage.getItem('fr_current_user_v2')) || null;
     let currentType = 'expense';
-    let transactions = [];
-    let budgetTargets = [];
-    let billItems = [];
+    let transactions = [], budgetTargets = [], billItems = [];
     let chartInstance = null;
 
     // ============ HELPERS ============
@@ -379,21 +383,66 @@
       const colors = { success: 'bg-emerald-600', error: 'bg-rose-600', info: 'bg-indigo-600', warn: 'bg-amber-600' };
       const icons = { success: 'fa-check-circle', error: 'fa-circle-exclamation', info: 'fa-circle-info', warn: 'fa-triangle-exclamation' };
       const el = document.createElement('div');
-      el.className = `${colors[type]} text-white px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 toast-enter min-w-[220px]`;
+      el.className = `${colors[type]} text-white px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 toast-enter`;
       el.innerHTML = `<i class="fa-solid ${icons[type]}"></i> ${msg}`;
       document.getElementById('toast-container').appendChild(el);
-      setTimeout(() => el.remove(), 3500);
+      setTimeout(() => el.remove(), 3000);
     }
     function escapeHtml(s) {
       return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
     }
 
-    // ============ AUTH ============
-    function openAuthModal() { document.getElementById('auth-modal').classList.remove('hidden'); }
-    function closeAuthModal() { document.getElementById('auth-modal').classList.add('hidden'); document.getElementById('auth-error-msg').classList.add('hidden'); }
-    function openUserMgmtModal() { renderUsersList(); document.getElementById('user-mgmt-modal').classList.remove('hidden'); }
-    function closeUserMgmtModal() { document.getElementById('user-mgmt-modal').classList.add('hidden'); }
+    // ============ UI NAVIGATION ============
+    function switchTab(tabId) {
+      // Sembunyikan semua tab
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+      // Tampilkan tab terpilih
+      document.getElementById('tab-' + tabId).classList.remove('hidden');
+      
+      // Update styling nav
+      document.querySelectorAll('.nav-btn').forEach(el => {
+        if(el.dataset.tab === tabId) {
+          el.classList.add('text-indigo-600');
+          el.classList.remove('text-slate-400');
+        } else {
+          el.classList.remove('text-indigo-600');
+          el.classList.add('text-slate-400');
+        }
+      });
 
+      // Update subtitle header
+      const titles = { home: 'Dashboard', bills: 'Tagihan Rutin', budgets: 'Pos Kebutuhan', history: 'Riwayat' };
+      document.getElementById('header-subtitle').textContent = titles[tabId];
+      document.getElementById('main-scroll').scrollTop = 0;
+    }
+
+    function openSheet(id) {
+      document.getElementById('modal-backdrop').classList.remove('hidden');
+      setTimeout(() => document.getElementById('modal-backdrop').classList.add('opacity-100'), 10);
+      document.getElementById(id).classList.add('open');
+    }
+
+    function closeAllModals() {
+      document.getElementById('modal-backdrop').classList.remove('opacity-100');
+      setTimeout(() => {
+        document.getElementById('modal-backdrop').classList.add('hidden');
+        document.querySelectorAll('.bottom-sheet').forEach(el => el.classList.remove('open'));
+      }, 300);
+    }
+
+    function openTransactionModal() {
+      document.getElementById('transaction-form').reset();
+      document.getElementById('input-date').valueAsDate = new Date();
+      selectType('expense');
+      openSheet('tx-sheet');
+    }
+    
+    function openBudgetModal() { document.getElementById('budget-original-name').value = ''; document.getElementById('budget-name').value = ''; document.getElementById('budget-target').value = ''; document.getElementById('budget-remark').value = ''; openSheet('budget-sheet'); }
+    function openBillModal() { document.getElementById('bill-original-name').value = ''; document.getElementById('bill-name').value = ''; document.getElementById('bill-amount').value = ''; document.getElementById('bill-remark').value = ''; openSheet('bill-sheet'); }
+    function openAuthModal() { openSheet('auth-sheet'); }
+    function openUserMgmtModal() { renderUsersList(); openSheet('user-sheet'); }
+
+    // ============ AUTH ============
     async function handleUserLogin(e) {
       e.preventDefault();
       const id = document.getElementById('login-id').value.trim();
@@ -406,23 +455,18 @@
         const { data, error } = await supabaseClient.from(TBL.users).select('*').eq('id', id).maybeSingle();
         if (error) throw error;
         if (!data || data.password !== hash) {
-          errMsg.textContent = 'ID Login atau Password salah!';
           errMsg.classList.remove('hidden');
           return;
         }
         currentUser = { id: data.id, name: data.name, role: data.role };
         localStorage.setItem('fr_current_user_v2', JSON.stringify(currentUser));
-        closeAuthModal();
+        closeAllModals();
         document.getElementById('login-id').value = '';
         document.getElementById('login-password').value = '';
-        toast(`Selamat datang, ${data.name}`, 'success');
+        toast(`Halo, ${data.name}`, 'success');
         await loadAllData();
-      } catch (err) {
-        console.error(err);
-        toast('Gagal login: ' + err.message, 'error');
-      } finally {
-        showLoading(false);
-      }
+      } catch (err) { toast('Gagal login: ' + err.message, 'error'); }
+      finally { showLoading(false); }
     }
 
     async function handleAddUser(e) {
@@ -441,18 +485,14 @@
         document.getElementById('new-user-id').value = '';
         document.getElementById('new-user-name').value = '';
         document.getElementById('new-user-pass').value = '';
-        toast('User berhasil ditambahkan', 'success');
+        toast('User ditambahkan', 'success');
         await renderUsersList();
-      } catch (err) {
-        console.error(err);
-        toast('Gagal tambah user: ' + err.message, 'error');
-      } finally {
-        showLoading(false);
-      }
+      } catch (err) { toast('Gagal: ' + err.message, 'error'); }
+      finally { showLoading(false); }
     }
 
     async function deleteUser(id) {
-      if (id === 'admin') return toast('Admin utama tidak bisa dihapus', 'warn');
+      if (id === 'admin') return toast('Admin tidak bisa dihapus', 'warn');
       if (!confirm(`Hapus user "${id}"?`)) return;
       showLoading(true);
       try {
@@ -460,28 +500,25 @@
         if (error) throw error;
         toast('User dihapus', 'success');
         await renderUsersList();
-      } catch (err) { toast('Gagal hapus: ' + err.message, 'error'); }
+      } catch (err) { toast('Gagal: ' + err.message, 'error'); }
       finally { showLoading(false); }
     }
 
     async function renderUsersList() {
       const c = document.getElementById('registered-users-list');
-      if (!c) return;
-      c.innerHTML = `<div class="text-xs text-slate-400 py-2">Memuat...</div>`;
+      c.innerHTML = `<div class="text-xs text-slate-400 py-2 text-center">Memuat...</div>`;
       try {
         const { data, error } = await supabaseClient.from(TBL.users).select('*').order('created_at');
         if (error) throw error;
-        if (!data?.length) { c.innerHTML = `<div class="text-xs text-slate-400 py-2">Belum ada user.</div>`; return; }
         c.innerHTML = data.map(u => `
-          <div class="flex items-center justify-between p-2.5 bg-slate-50 rounded-xl border border-slate-200 text-xs">
+          <div class="flex items-center justify-between p-3 bg-white rounded-xl border border-slate-200 text-xs">
             <div>
               <span class="font-bold text-slate-800">${escapeHtml(u.name)}</span>
               <span class="text-slate-400">(@${escapeHtml(u.id)})</span>
-              <span class="ml-2 text-[10px] px-2 py-0.5 rounded-full font-semibold ${u.role === 'admin' ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-200 text-slate-600'}">${u.role.toUpperCase()}</span>
             </div>
-            ${u.id !== 'admin' ? `<button onclick="deleteUser('${u.id}')" class="text-slate-300 hover:text-rose-600 transition"><i class="fa-solid fa-trash"></i></button>` : ''}
+            ${u.id !== 'admin' ? `<button onclick="deleteUser('${u.id}')" class="text-slate-300 hover:text-rose-600 p-2"><i class="fa-solid fa-trash"></i></button>` : ''}
           </div>`).join('');
-      } catch (err) { c.innerHTML = `<div class="text-xs text-rose-500">Gagal memuat: ${err.message}</div>`; }
+      } catch (err) { c.innerHTML = `<div class="text-xs text-rose-500 text-center">Gagal memuat</div>`; }
     }
 
     // ============ DATA LOAD ============
@@ -500,28 +537,27 @@
         budgetTargets = bgRes.data || [];
         billItems = blRes.data || [];
         renderApp();
-      } catch (err) {
-        console.error(err);
-        toast('Gagal memuat data: ' + err.message, 'error');
-      } finally { showLoading(false); }
+      } catch (err) { toast('Gagal memuat: ' + err.message, 'error'); }
+      finally { showLoading(false); }
     }
 
     // ============ RENDER ============
     function renderApp() {
-      document.getElementById('active-user-label').textContent = currentUser ? `${currentUser.name} (${(currentUser.role || 'admin').toUpperCase()})` : '-';
-      updateCategoryDropdown();
-      let inc = 0, exp = 0, incCnt = 0, expCnt = 0;
+      document.getElementById('active-user-label').textContent = currentUser ? `${currentUser.name}` : '-';
+      
+      let inc = 0, exp = 0;
       const expensePerCat = {};
       transactions.forEach(t => {
         const val = parseFloat(t.amount) || 0;
-        if (t.type === 'income') { inc += val; incCnt++; }
-        else { exp += val; expCnt++; expensePerCat[t.category] = (expensePerCat[t.category] || 0) + val; }
+        if (t.type === 'income') { inc += val; }
+        else { exp += val; expensePerCat[t.category] = (expensePerCat[t.category] || 0) + val; }
       });
+      
       document.getElementById('total-balance').textContent = formatRp(inc - exp);
       document.getElementById('total-income').textContent = formatRp(inc);
       document.getElementById('total-expense').textContent = formatRp(exp);
-      document.getElementById('income-count').textContent = incCnt;
-      document.getElementById('expense-count').textContent = expCnt;
+
+      updateCategoryDropdown();
       renderBills();
       renderBudgets(inc, expensePerCat);
       renderTransactions();
@@ -532,16 +568,10 @@
       const select = document.getElementById('input-category');
       select.innerHTML = '';
       budgetTargets.forEach(b => {
-        const opt = document.createElement('option');
-        opt.value = b.category;
-        opt.textContent = `[Pos] ${b.category}`;
-        select.appendChild(opt);
+        select.innerHTML += `<option value="${escapeHtml(b.category)}">[Pos] ${escapeHtml(b.category)}</option>`;
       });
       billItems.forEach(b => {
-        const opt = document.createElement('option');
-        opt.value = b.category;
-        opt.textContent = `[Tagihan] ${b.category}`;
-        select.appendChild(opt);
+        select.innerHTML += `<option value="${escapeHtml(b.category)}">[Tagihan] ${escapeHtml(b.category)}</option>`;
       });
     }
 
@@ -549,29 +579,28 @@
       const grid = document.getElementById('bill-grid');
       grid.innerHTML = '';
       const unpaid = billItems.filter(b => !b.is_paid);
+      
       if (!unpaid.length) {
-        grid.innerHTML = `<div class="col-span-full text-center py-6 text-slate-400 text-xs">Semua tagihan rutin telah lunas dibayar!</div>`;
+        grid.innerHTML = `<div class="text-center py-10 text-slate-400 text-xs"><i class="fa-solid fa-check-circle text-4xl mb-2 text-emerald-200"></i><br>Semua tagihan lunas!</div>`;
         return;
       }
+      
       unpaid.forEach(b => {
         grid.innerHTML += `
-          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-col justify-between shadow-sm">
+          <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm flex items-center justify-between">
             <div>
-              <div class="flex justify-between items-start mb-1">
+              <div class="flex items-center gap-2 mb-1">
                 <h4 class="font-bold text-slate-800 text-sm">${escapeHtml(b.category)}</h4>
-                <div class="flex items-center gap-1.5">
-                  <button onclick="editBill('${escapeHtml(b.category)}')" class="text-slate-400 hover:text-indigo-600 text-xs"><i class="fa-solid fa-pen"></i></button>
-                  <button onclick="deleteBill('${escapeHtml(b.category)}')" class="text-slate-300 hover:text-rose-600 text-xs"><i class="fa-solid fa-trash"></i></button>
-                </div>
+                ${b.remark ? `<span class="text-[9px] bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded font-mono">${escapeHtml(b.remark)}</span>` : ''}
               </div>
-              ${b.remark ? `<span class="text-[11px] bg-slate-200 text-slate-600 px-2 py-0.5 rounded font-mono">${escapeHtml(b.remark)}</span>` : ''}
-              <p class="text-base font-bold text-slate-900 mt-3">${formatRp(b.amount)}</p>
+              <p class="text-lg font-bold text-indigo-600">${formatRp(b.amount)}</p>
             </div>
-            <div class="mt-4 pt-3 border-t border-slate-200 flex justify-between items-center">
-              <span class="text-xs text-amber-600 font-semibold"><i class="fa-regular fa-clock"></i> Belum Dibayar</span>
-              <button onclick="payBill(${b.id})" class="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg shadow transition flex items-center gap-1">
-                <i class="fa-solid fa-check"></i> Pay
-              </button>
+            <div class="flex flex-col gap-1 items-end">
+              <button onclick="payBill(${b.id})" class="px-4 py-1.5 bg-emerald-500 text-white text-xs font-bold rounded-lg active:scale-95 transition shadow-sm">Bayar</button>
+              <div class="flex gap-2 mt-1">
+                <button onclick="editBill('${escapeHtml(b.category)}')" class="text-slate-400 hover:text-indigo-600 p-1"><i class="fa-solid fa-pen text-[10px]"></i></button>
+                <button onclick="deleteBill('${escapeHtml(b.category)}')" class="text-slate-400 hover:text-rose-600 p-1"><i class="fa-solid fa-trash text-[10px]"></i></button>
+              </div>
             </div>
           </div>`;
       });
@@ -580,64 +609,54 @@
     function renderBudgets(totalIncome, expensePerCat) {
       const grid = document.getElementById('budget-grid');
       const alertC = document.getElementById('alert-container');
-      grid.innerHTML = '';
-      alertC.innerHTML = '';
+      grid.innerHTML = ''; alertC.innerHTML = '';
       let totalAllocated = 0, hasAlert = false;
+      
       budgetTargets.forEach(b => {
         totalAllocated += parseFloat(b.target) || 0;
         const spent = expensePerCat[b.category] || 0;
         const remaining = (parseFloat(b.target) || 0) - spent;
         const isOver = remaining < 0;
-        if (isOver) {
-          hasAlert = true;
-          alertC.innerHTML += `
-            <div class="p-4 bg-rose-50 border border-rose-200 rounded-2xl flex items-center gap-3 text-rose-800 shadow-sm">
-              <i class="fa-solid fa-triangle-exclamation text-rose-600 text-xl"></i>
-              <div>
-                <p class="font-bold text-sm">OVERBUDGET: Pos "${escapeHtml(b.category)}" Defisit ${formatRp(Math.abs(remaining))}!</p>
-                <p class="text-xs text-rose-600">Batasi pengeluaran atau alihkan saldo dari pos lain.</p>
-              </div>
-            </div>`;
-        }
         const pct = Math.min(100, Math.max(0, (spent / ((parseFloat(b.target) || 1))) * 100));
+
+        if (isOver) hasAlert = true;
+        
         grid.innerHTML += `
-          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-col justify-between shadow-sm">
-            <div>
-              <div class="flex justify-between items-start mb-1">
+          <div class="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm relative overflow-hidden">
+            <div class="flex justify-between items-start mb-2">
+              <div>
                 <h4 class="font-bold text-slate-800 text-sm">${escapeHtml(b.category)}</h4>
-                <div class="flex items-center gap-1.5">
-                  <button onclick="editBudget('${escapeHtml(b.category)}')" class="text-slate-400 hover:text-indigo-600 text-xs flex items-center gap-1 bg-white border border-slate-200 px-2 py-0.5 rounded-lg shadow-sm font-medium">
-                    <i class="fa-solid fa-sliders"></i> Allocate
-                  </button>
-                  <button onclick="deleteBudget('${escapeHtml(b.category)}')" class="text-slate-300 hover:text-rose-600 text-xs"><i class="fa-solid fa-trash"></i></button>
-                </div>
+                ${b.remark ? `<span class="text-[9px] bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded font-mono">${escapeHtml(b.remark)}</span>` : ''}
               </div>
-              ${b.remark ? `<span class="text-[11px] bg-slate-200 text-slate-600 px-2 py-0.5 rounded font-mono">${escapeHtml(b.remark)}</span>` : ''}
-              <div class="mt-4 space-y-1">
-                <div class="flex justify-between text-xs text-slate-500">
-                  <span>Terpakai: ${formatRp(spent)}</span>
-                  <span>Target: ${formatRp(b.target)}</span>
-                </div>
-                <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden">
-                  <div class="${isOver ? 'bg-rose-600' : 'bg-indigo-600'} h-full transition-all" style="width: ${pct}%"></div>
-                </div>
+              <div class="flex gap-1">
+                <button onclick="editBudget('${escapeHtml(b.category)}')" class="text-slate-400 p-1"><i class="fa-solid fa-pen text-[10px]"></i></button>
+                <button onclick="deleteBudget('${escapeHtml(b.category)}')" class="text-slate-400 p-1"><i class="fa-solid fa-trash text-[10px]"></i></button>
               </div>
             </div>
-            <div class="mt-4 pt-3 border-t border-slate-200 flex justify-between items-center text-xs">
-              <span class="text-slate-500">Sisa Saldo:</span>
-              <span class="font-bold ${isOver ? 'text-rose-600' : 'text-emerald-600'}">${formatRp(remaining)}</span>
+            
+            <div class="mb-1 flex justify-between text-[10px] font-medium">
+              <span class="${isOver ? 'text-rose-600' : 'text-slate-500'}">Sisa: ${formatRp(remaining)}</span>
+              <span class="text-slate-400">Target: ${formatRp(b.target)}</span>
+            </div>
+            <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
+              <div class="${isOver ? 'bg-rose-500' : 'bg-indigo-500'} h-full transition-all" style="width: ${pct}%"></div>
             </div>
           </div>`;
       });
+
       if (totalAllocated > totalIncome && totalIncome > 0) {
         hasAlert = true;
+        alertC.innerHTML += `
+          <div class="p-3 bg-amber-50 border border-amber-200 rounded-2xl flex items-center gap-3 text-amber-800">
+            <i class="fa-solid fa-triangle-exclamation text-amber-500 text-lg"></i>
+            <p class="text-xs font-medium">Alokasi (${formatRp(totalAllocated)}) melebihi pemasukan.</p>
+          </div>`;
+      }
+      if (budgetTargets.some(b => (expensePerCat[b.category]||0) > b.target)) {
         alertC.innerHTML = `
-          <div class="p-4 bg-amber-50 border border-amber-200 rounded-2xl flex items-center gap-3 text-amber-800 shadow-sm">
-            <i class="fa-solid fa-triangle-exclamation text-amber-600 text-xl"></i>
-            <div>
-              <p class="font-bold text-sm">Peringatan Defisit Alokasi!</p>
-              <p class="text-xs text-amber-600">Total alokasi (${formatRp(totalAllocated)}) melebihi pemasukan (${formatRp(totalIncome)}).</p>
-            </div>
+          <div class="p-3 bg-rose-50 border border-rose-200 rounded-2xl flex items-center gap-3 text-rose-800">
+            <i class="fa-solid fa-circle-exclamation text-rose-500 text-lg"></i>
+            <p class="text-xs font-medium">Ada pos yang melebihi anggaran!</p>
           </div>` + alertC.innerHTML;
       }
       alertC.classList.toggle('hidden', !hasAlert);
@@ -645,27 +664,34 @@
 
     function renderTransactions() {
       const q = (document.getElementById('search-input')?.value || '').toLowerCase();
-      const tbody = document.getElementById('transaction-rows');
+      const container = document.getElementById('transaction-rows');
       const filtered = transactions.filter(t =>
-        (t.category || '').toLowerCase().includes(q) ||
-        (t.description || '').toLowerCase().includes(q)
+        (t.category || '').toLowerCase().includes(q) || (t.description || '').toLowerCase().includes(q)
       );
+      
       if (!filtered.length) {
-        tbody.innerHTML = `<tr><td colspan="5" class="text-center py-6 text-slate-400 text-xs">Belum ada transaksi</td></tr>`;
+        container.innerHTML = `<div class="text-center py-10 text-slate-400 text-xs"><i class="fa-solid fa-receipt text-4xl mb-2 text-slate-200"></i><br>Tidak ada transaksi</div>`;
         return;
       }
-      tbody.innerHTML = filtered.map(t => {
+      
+      container.innerHTML = filtered.map(t => {
         const isExp = t.type === 'expense';
         return `
-          <tr class="hover:bg-slate-50 transition">
-            <td class="py-3 px-4 text-xs text-slate-500">${t.date || '-'}</td>
-            <td class="py-3 px-4 font-semibold text-slate-700 text-xs">${escapeHtml(t.category)}</td>
-            <td class="py-3 px-4 text-xs text-slate-400">${escapeHtml(t.description || '-')}</td>
-            <td class="py-3 px-4 text-right font-bold text-xs ${isExp ? 'text-rose-600' : 'text-emerald-600'}">${isExp ? '-' : '+'}${formatRp(t.amount)}</td>
-            <td class="py-3 px-4 text-center">
-              <button onclick="deleteTransaction(${t.id})" class="text-slate-300 hover:text-rose-600 transition"><i class="fa-solid fa-trash text-xs"></i></button>
-            </td>
-          </tr>`;
+          <div class="bg-white rounded-xl p-3 border border-slate-100 shadow-sm flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-8 h-8 rounded-full ${isExp ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-600'} flex items-center justify-center">
+                <i class="fa-solid ${isExp ? 'fa-arrow-up' : 'fa-arrow-down'} text-xs"></i>
+              </div>
+              <div>
+                <p class="font-bold text-slate-800 text-xs">${escapeHtml(t.category)}</p>
+                <p class="text-[10px] text-slate-400">${t.date} ${t.description ? '• ' + escapeHtml(t.description) : ''}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <p class="font-bold text-xs ${isExp ? 'text-rose-600' : 'text-emerald-600'}">${isExp ? '-' : '+'}${formatRp(t.amount)}</p>
+              <button onclick="deleteTransaction(${t.id})" class="text-slate-300 p-1"><i class="fa-solid fa-trash text-[10px]"></i></button>
+            </div>
+          </div>`;
       }).join('');
     }
 
@@ -678,66 +704,49 @@
       chartInstance = new Chart(ctx, {
         type: 'doughnut',
         data: {
-          labels: labels.length ? labels : ['Belum ada data'],
+          labels: labels.length ? labels : ['Kosong'],
           datasets: [{
             data: data.length ? data : [1],
-            backgroundColor: ['#6366f1','#ec4899','#f59e0b','#10b981','#3b82f6','#8b5cf6','#ef4444','#14b8a6','#f97316']
+            backgroundColor: ['#6366f1','#ec4899','#f59e0b','#10b981','#3b82f6','#8b5cf6','#ef4444'],
+            borderWidth: 0
           }]
         },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+        options: { 
+          responsive: true, maintainAspectRatio: false, cutout: '75%',
+          plugins: { legend: { position: 'right', labels: { boxWidth: 8, font: { size: 10 } } } }
+        }
       });
     }
 
-    // ============ BILL ACTIONS ============
-    function openBillModal() {
-      document.getElementById('bill-original-name').value = '';
-      document.getElementById('bill-name').value = '';
-      document.getElementById('bill-amount').value = '';
-      document.getElementById('bill-remark').value = '';
-      document.getElementById('bill-modal').classList.remove('hidden');
-    }
-    function closeBillModal() { document.getElementById('bill-modal').classList.add('hidden'); }
-
-    function editBill(category) {
-      const item = billItems.find(b => b.category === category);
-      if (!item) return;
-      document.getElementById('bill-original-name').value = item.category;
-      document.getElementById('bill-name').value = item.category;
-      document.getElementById('bill-amount').value = new Intl.NumberFormat('id-ID').format(item.amount);
-      document.getElementById('bill-remark').value = item.remark || '';
-      document.getElementById('bill-modal').classList.remove('hidden');
+    // ============ ACTIONS ============
+    function selectType(type) {
+      currentType = type;
+      const btnExp = document.getElementById('btn-type-expense');
+      const btnInc = document.getElementById('btn-type-income');
+      if (type === 'expense') {
+        btnExp.className = 'py-2.5 text-xs font-bold rounded-lg bg-rose-600 text-white transition';
+        btnInc.className = 'py-2.5 text-xs font-bold rounded-lg text-slate-500 transition';
+      } else {
+        btnInc.className = 'py-2.5 text-xs font-bold rounded-lg bg-emerald-600 text-white transition';
+        btnExp.className = 'py-2.5 text-xs font-bold rounded-lg text-slate-500 transition';
+      }
     }
 
-    async function saveBillItem(e) {
+    async function handleFormSubmit(e) {
       e.preventDefault();
-      const original = document.getElementById('bill-original-name').value;
-      const name = document.getElementById('bill-name').value.trim();
-      const amount = parseCurrency(document.getElementById('bill-amount').value);
-      const remark = document.getElementById('bill-remark').value.trim();
-      if (!amount) return toast('Nominal harus > 0', 'error');
+      const amount = parseCurrency(document.getElementById('input-amount').value);
+      const category = document.getElementById('input-category').value;
+      const date = document.getElementById('input-date').value;
+      const remark = document.getElementById('input-remark').value;
+      if (!amount || amount <= 0) return toast('Nominal harus > 0', 'error');
       showLoading(true);
       try {
-        if (original) {
-          const { error } = await supabaseClient.from(TBL.bill).update({ category: name, amount, remark }).eq('category', original);
-          if (error) throw error;
-        } else {
-          const { error } = await supabaseClient.from(TBL.bill).insert([{ category: name, amount, remark }]);
-          if (error) throw error;
-        }
-        closeBillModal();
-        toast('Tagihan tersimpan', 'success');
-        await loadAllData();
-      } catch (err) { toast('Gagal: ' + err.message, 'error'); }
-      finally { showLoading(false); }
-    }
-
-    async function deleteBill(category) {
-      if (!confirm(`Hapus tagihan "${category}"?`)) return;
-      showLoading(true);
-      try {
-        const { error } = await supabaseClient.from(TBL.bill).delete().eq('category', category);
+        const { error } = await supabaseClient.from(TBL.tx).insert([{
+          type: currentType, amount, category, date, description: remark, created_by: currentUser?.id || null
+        }]);
         if (error) throw error;
-        toast('Tagihan dihapus', 'success');
+        closeAllModals();
+        toast('Transaksi tersimpan', 'success');
         await loadAllData();
       } catch (err) { toast('Gagal: ' + err.message, 'error'); }
       finally { showLoading(false); }
@@ -750,40 +759,58 @@
       showLoading(true);
       try {
         const { error: e1 } = await supabaseClient.from(TBL.tx).insert([{
-          type: 'expense',
-          amount: bill.amount,
-          category: bill.category,
-          date: today,
-          description: `[Bill Pay] ${bill.remark || ''}`,
-          created_by: currentUser?.id || null
+          type: 'expense', amount: bill.amount, category: bill.category, date: today,
+          description: `[Bill Pay] ${bill.remark || ''}`, created_by: currentUser?.id || null
         }]);
         if (e1) throw e1;
         const { error: e2 } = await supabaseClient.from(TBL.bill).update({ is_paid: true, paid_at: new Date().toISOString() }).eq('id', id);
         if (e2) throw e2;
         toast('Tagihan dibayar', 'success');
         await loadAllData();
-      } catch (err) { toast('Gagal bayar: ' + err.message, 'error'); }
+      } catch (err) { toast('Gagal: ' + err.message, 'error'); }
       finally { showLoading(false); }
     }
 
-    // ============ BUDGET ACTIONS ============
-    function openBudgetModal() {
-      document.getElementById('budget-original-name').value = '';
-      document.getElementById('budget-name').value = '';
-      document.getElementById('budget-target').value = '';
-      document.getElementById('budget-remark').value = '';
-      document.getElementById('budget-modal').classList.remove('hidden');
+    async function saveBillItem(e) {
+      e.preventDefault();
+      const original = document.getElementById('bill-original-name').value;
+      const name = document.getElementById('bill-name').value.trim();
+      const amount = parseCurrency(document.getElementById('bill-amount').value);
+      const remark = document.getElementById('bill-remark').value.trim();
+      if (!amount) return toast('Nominal harus > 0', 'error');
+      showLoading(true);
+      try {
+        if (original) {
+          await supabaseClient.from(TBL.bill).update({ category: name, amount, remark }).eq('category', original);
+        } else {
+          await supabaseClient.from(TBL.bill).insert([{ category: name, amount, remark }]);
+        }
+        closeAllModals();
+        toast('Tagihan tersimpan', 'success');
+        await loadAllData();
+      } catch (err) { toast('Gagal: ' + err.message, 'error'); }
+      finally { showLoading(false); }
     }
-    function closeBudgetModal() { document.getElementById('budget-modal').classList.add('hidden'); }
 
-    function editBudget(category) {
-      const item = budgetTargets.find(b => b.category === category);
+    async function editBill(category) {
+      const item = billItems.find(b => b.category === category);
       if (!item) return;
-      document.getElementById('budget-original-name').value = item.category;
-      document.getElementById('budget-name').value = item.category;
-      document.getElementById('budget-target').value = new Intl.NumberFormat('id-ID').format(item.target);
-      document.getElementById('budget-remark').value = item.remark || '';
-      document.getElementById('budget-modal').classList.remove('hidden');
+      document.getElementById('bill-original-name').value = item.category;
+      document.getElementById('bill-name').value = item.category;
+      document.getElementById('bill-amount').value = new Intl.NumberFormat('id-ID').format(item.amount);
+      document.getElementById('bill-remark').value = item.remark || '';
+      openSheet('bill-sheet');
+    }
+
+    async function deleteBill(category) {
+      if (!confirm(`Hapus "${category}"?`)) return;
+      showLoading(true);
+      try {
+        await supabaseClient.from(TBL.bill).delete().eq('category', category);
+        toast('Terhapus', 'success');
+        await loadAllData();
+      } catch (err) { toast('Gagal', 'error'); }
+      finally { showLoading(false); }
     }
 
     async function saveBudgetTarget(e) {
@@ -796,64 +823,35 @@
       showLoading(true);
       try {
         if (original) {
-          const { error } = await supabaseClient.from(TBL.budget).update({ category: name, target, remark }).eq('category', original);
-          if (error) throw error;
+          await supabaseClient.from(TBL.budget).update({ category: name, target, remark }).eq('category', original);
         } else {
-          const { error } = await supabaseClient.from(TBL.budget).insert([{ category: name, target, remark }]);
-          if (error) throw error;
+          await supabaseClient.from(TBL.budget).insert([{ category: name, target, remark }]);
         }
-        closeBudgetModal();
+        closeAllModals();
         toast('Pos tersimpan', 'success');
         await loadAllData();
       } catch (err) { toast('Gagal: ' + err.message, 'error'); }
       finally { showLoading(false); }
     }
 
+    async function editBudget(category) {
+      const item = budgetTargets.find(b => b.category === category);
+      if (!item) return;
+      document.getElementById('budget-original-name').value = item.category;
+      document.getElementById('budget-name').value = item.category;
+      document.getElementById('budget-target').value = new Intl.NumberFormat('id-ID').format(item.target);
+      document.getElementById('budget-remark').value = item.remark || '';
+      openSheet('budget-sheet');
+    }
+
     async function deleteBudget(category) {
-      if (!confirm(`Hapus pos "${category}"?`)) return;
+      if (!confirm(`Hapus "${category}"?`)) return;
       showLoading(true);
       try {
-        const { error } = await supabaseClient.from(TBL.budget).delete().eq('category', category);
-        if (error) throw error;
-        toast('Pos dihapus', 'success');
+        await supabaseClient.from(TBL.budget).delete().eq('category', category);
+        toast('Terhapus', 'success');
         await loadAllData();
-      } catch (err) { toast('Gagal: ' + err.message, 'error'); }
-      finally { showLoading(false); }
-    }
-
-    // ============ TRANSACTION FORM ============
-    function selectType(type) {
-      currentType = type;
-      const btnExp = document.getElementById('btn-type-expense');
-      const btnInc = document.getElementById('btn-type-income');
-      if (type === 'expense') {
-        btnExp.className = 'py-2 text-xs font-semibold rounded-lg bg-rose-600 text-white transition';
-        btnInc.className = 'py-2 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition';
-      } else {
-        btnInc.className = 'py-2 text-xs font-semibold rounded-lg bg-emerald-600 text-white transition';
-        btnExp.className = 'py-2 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition';
-      }
-    }
-
-    async function handleFormSubmit(e) {
-      e.preventDefault();
-      const amount = parseCurrency(document.getElementById('input-amount').value);
-      const category = document.getElementById('input-category').value;
-      const date = document.getElementById('input-date').value;
-      const remark = document.getElementById('input-remark').value;
-      if (!amount || amount <= 0) return toast('Nominal harus > 0', 'error');
-      if (!category) return toast('Pilih kategori', 'error');
-      showLoading(true);
-      try {
-        const { error } = await supabaseClient.from(TBL.tx).insert([{
-          type: currentType, amount, category, date, description: remark, created_by: currentUser?.id || null
-        }]);
-        if (error) throw error;
-        document.getElementById('input-amount').value = '';
-        document.getElementById('input-remark').value = '';
-        toast('Transaksi tersimpan', 'success');
-        await loadAllData();
-      } catch (err) { toast('Gagal: ' + err.message, 'error'); }
+      } catch (err) { toast('Gagal', 'error'); }
       finally { showLoading(false); }
     }
 
@@ -861,11 +859,10 @@
       if (!confirm('Hapus transaksi ini?')) return;
       showLoading(true);
       try {
-        const { error } = await supabaseClient.from(TBL.tx).delete().eq('id', id);
-        if (error) throw error;
-        toast('Transaksi dihapus', 'success');
+        await supabaseClient.from(TBL.tx).delete().eq('id', id);
+        toast('Terhapus', 'success');
         await loadAllData();
-      } catch (err) { toast('Gagal: ' + err.message, 'error'); }
+      } catch (err) { toast('Gagal', 'error'); }
       finally { showLoading(false); }
     }
 
@@ -874,14 +871,11 @@
       document.getElementById('input-date').valueAsDate = new Date();
       try {
         supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-        const { error } = await supabaseClient.from(TBL.users).select('id').limit(1);
-        if (error) throw error;
-        document.getElementById('db-status-badge').innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span> Supabase`;
+        await supabaseClient.from(TBL.users).select('id').limit(1);
+        document.getElementById('db-status-badge').innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Online`;
       } catch (err) {
-        console.error(err);
-        document.getElementById('db-status-badge').className = 'px-3 py-1 text-xs font-semibold rounded-full bg-rose-100 text-rose-700 flex items-center gap-1.5';
-        document.getElementById('db-status-badge').innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500"></span> Offline`;
-        toast('Koneksi Supabase gagal: ' + err.message, 'error');
+        document.getElementById('db-status-badge').className = 'px-3 py-1 text-[10px] font-semibold rounded-full bg-rose-100 text-rose-700 flex items-center gap-1.5';
+        document.getElementById('db-status-badge').innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Offline`;
       }
 
       if (!currentUser) {
@@ -891,7 +885,7 @@
             const hash = await sha256('123');
             await supabaseClient.from(TBL.users).insert([{ id: 'admin', name: 'Kepala Keluarga', password: hash, role: 'admin' }]);
           }
-        } catch (e) { console.warn('seed admin:', e); }
+        } catch (e) {}
         currentUser = { id: 'admin', name: 'Kepala Keluarga', role: 'admin' };
         localStorage.setItem('fr_current_user_v2', JSON.stringify(currentUser));
       }
@@ -901,12 +895,9 @@
 
     window.onload = initApp;
 
-    // Register Service Worker (PWA)
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('sw.js')
-          .then(reg => console.log('SW Registered!', reg))
-          .catch(err => console.log('SW Failed:', err));
+        navigator.serviceWorker.register('sw.js').catch(err => console.log(err));
       });
     }
   </script>
